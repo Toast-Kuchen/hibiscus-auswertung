@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+
+<plugin xmlns="http://www.willuhn.de/schema/jameica-plugin"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.willuhn.de/schema/jameica-plugin http://www.willuhn.de/schema/jameica-plugin-1.2.xsd"
+        name="hibiscus.auswertung" version="0.1.0" class="hibiscus.auswertung.AuswertungPlugin">
+
+  <description>Hibiscus - Auswertungs-Cockpit (Einnahmen/Ausgaben, Verm&#246;gen, Kategorien).</description>
+  <url>https://toast-kuchen.github.io/hibiscus-auswertung/hibiscus.auswertung/hibiscus.auswertung.zip</url>
+  <homepage validate="true">https://toast-kuchen.github.io/hibiscus-auswertung/</homepage>
+  <license>GPL v2</license>
+
+  <requires jameica="2.12.0+">
+    <import plugin="hibiscus" version="2.12.0+" required="true"/>
+  </requires>
+
+  <classfinder>
+    <include>hibiscus\.auswertung\.jar</include>
+    <include>.*\.class</include>
+  </classfinder>
+
+  <navigation>
+    <item id="hibiscus.auswertung.navi" name="Cockpit" action="hibiscus.auswertung.gui.CockpitOpen" />
+  </navigation>
+</plugin>

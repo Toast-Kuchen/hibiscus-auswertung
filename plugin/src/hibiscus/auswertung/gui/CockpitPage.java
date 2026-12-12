@@ -1,0 +1,69 @@
+package hibiscus.auswertung.gui;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+import de.willuhn.jameica.system.Application;
+import hibiscus.auswertung.AuswertungPlugin;
+
+/**
+ * Erzeugt die eigenstaendige HTML-Seite des Cockpits.
+ * Die Daten werden direkt in die Seite eingebettet, damit sie ohne Webserver und ohne
+ * Nachladen funktioniert (sowohl im eingebetteten Browser als auch im Standardbrowser).
+ * Aktuell sind das erfundene Demo-Daten.
+ */
+public class CockpitPage
+{
+  private final static String PLACEHOLDER = "/*COCKPIT_DATA*/null";
+
+  /**
+   * Schreibt die Seite in den Arbeitsordner des Plugins und liefert die Datei.
+   * @return die HTML-Datei.
+   * @throws IOException
+   */
+  public static File write() throws IOException
+  {
+    String html = read("/cockpit/index.html");
+    String json = read("/cockpit/demo-data.json");
+
+    // JSON ist (bis auf U+2028/2029) gueltiger JavaScript-Code. "</" wird entschaerft,
+    // damit die Daten das umgebende script-Element nie beenden koennen.
+    json = json.replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+
+    int i = html.indexOf(PLACEHOLDER);
+    if (i < 0)
+      throw new IOException("Platzhalter f\u00fcr die Daten fehlt in cockpit/index.html");
+    html = html.substring(0, i) + json + html.substring(i + PLACEHOLDER.length());
+
+    File dir = new File(Application.getPluginLoader().getPlugin(AuswertungPlugin.class).getResources().getWorkPath(), "cockpit");
+    if (!dir.exists() && !dir.mkdirs())
+      throw new IOException("Ordner kann nicht angelegt werden: " + dir);
+
+    File file = new File(dir, "cockpit.html");
+    try (OutputStream os = new FileOutputStream(file))
+    {
+      os.write(html.getBytes(StandardCharsets.UTF_8));
+    }
+    return file;
+  }
+
+  private static String read(String resource) throws IOException
+  {
+    try (InputStream is = CockpitPage.class.getResourceAsStream(resource))
+    {
+      if (is == null)
+        throw new IOException("Ressource nicht gefunden: " + resource);
+      ByteArrayOutputStream bos = new ByteArrayOutputStream();
+      byte[] buf = new byte[8192];
+      int n;
+      while ((n = is.read(buf)) != -1)
+        bos.write(buf, 0, n);
+      return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+    }
+  }
+}
