@@ -80,7 +80,7 @@ footer.note{margin-top:16px;color:var(--ink2);font-size:12px}
 <div class="wrap">
 <header class="top">
   <h1>Auswertungs-Cockpit</h1>
-  <p class="sub">Entwurf für die Auswertungsseite · <span class="badge">Demodaten, alles erfunden</span> · Stand <span id="stand"></span></p>
+  <p class="sub"><span id="subText">Entwurf für die Auswertungsseite</span> · <span class="badge" id="badge">Demodaten, alles erfunden</span> · Stand <span id="stand"></span></p>
 </header>
 
 <div class="filters" role="group" aria-label="Filter für alle Auswertungen">
@@ -122,7 +122,7 @@ footer.note{margin-top:16px;color:var(--ink2);font-size:12px}
       <div class="scroll" id="bodyE"></div>
     </section>
   </div>
-  <footer class="note">Alle Zahlen sind erfundene Demodaten. Später kommen Konten, Salden, Buchungen und Kategorien aus der Hibiscus-Datenbank (Tabellen konto, umsatz, umsatztyp); die Seite liest sie dann aus einer Datei wie <code>demo-data.json</code>.</footer>
+  <footer class="note" id="footNote">Alle Zahlen sind erfundene Demodaten. Später kommen Konten, Salden, Buchungen und Kategorien aus der Hibiscus-Datenbank (Tabellen konto, umsatz, umsatztyp); die Seite liest sie dann aus einer Datei wie <code>demo-data.json</code>.</footer>
 </main>
 </div>
 
@@ -540,6 +540,14 @@ function init(d) {
   SAL.forEach(a => a.sort((x, y) => x.d < y.d ? -1 : 1));
   state.acc = allAcc(); state.cat = allCat();
   $('#stand').textContent = fd(d.meta.stand);
+  if (d.meta.quelle === 'live') {
+    document.title = 'Auswertungs-Cockpit';
+    $('#subText').textContent = 'Auswertung aus deiner Hibiscus-Datenbank';
+    $('#badge').textContent = 'Live-Daten, nur lesend';
+    const foot = $('#footNote'); foot.replaceChildren();
+    const dg = Array.isArray(d.meta.diagnose) ? d.meta.diagnose : [];
+    foot.append(h('strong', { text: 'Hinweise zu den Daten' }), h('ul', {}, ...dg.map(t => h('li', { text: t }))));
+  }
   buildPanels(); wire(); syncFilters(); render();
 }
 // Das Plugin bettet die Daten direkt in die Seite ein (window.COCKPIT_DATA). Ohne eingebettete Daten

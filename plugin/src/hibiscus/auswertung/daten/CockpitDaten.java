@@ -1,0 +1,530 @@
+package hibiscus.auswertung.daten;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.GregorianCalendar;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import de.willuhn.datasource.GenericObjectNode;
+import de.willuhn.datasource.rmi.DBIterator;
+import de.willuhn.jameica.hbci.Settings;
+import de.willuhn.jameica.hbci.rmi.Konto;
+import de.willuhn.jameica.hbci.rmi.KontoType;
+import de.willuhn.jameica.hbci.rmi.Umsatz;
+import de.willuhn.jameica.hbci.rmi.UmsatzTyp;
+import de.willuhn.jameica.hbci.server.UmsatzTypUtil;
+import de.willuhn.logging.Logger;
+
+/**
+ * Liest Konten, Umsaetze und Kategorien (nur lesend) aus der Hibiscus-Datenbank und
+ * erzeugt daraus die JSON-Daten fuer das Cockpit.
+ *
+ * Regeln:
+ * - Depotkonten (Wertpapier- und Fondsdepots) werden ausgelassen, ebenso vom Depot-Viewer erzeugte Umsaetze.
+ * - Die Kategorie eines Umsatzes ist die, die Hibiscus selbst anzeigt (feste Zuordnung oder Suchmuster).
+ * - Kategorien, die in Hibiscus von Auswertungen ausgeschlossen sind, zaehlen als Umbuchung.
+ * - Umsaetze ohne Kategorie erscheinen in den Pseudo-Kategorien "Nicht zugeordnet".
+ * - Salden werden vom aktuellen Kontosaldo aus rueckwaerts aus den Umsaetzen errechnet.
+ */
+public class CockpitDaten
+{
+  private final static int ID_UNZUGEORDNET_E = -1;
+  private final static int ID_UNZUGEORDNET_A = -2;
+
+  private static class Kat
+  {
+    int id;
+    String name;
+    Integer parent;
+    int typ;
+    boolean skip;
+    double summe;
+    String art;
+  }
+
+  private static class Buchung
+  {
+    int id;
+    Date datum;
+    double betrag;
+    String empfaenger;
+    String zweck;
+    Integer kat;
+    boolean umbuchung;
+  }
+
+  private static class Kto
+  {
+    int id;
+    String name;
+    String typ;
+    String bank;
+    double aktuell;
+    List<Buchung> buchungen = new ArrayList<Buchung>();
+  }
+
+  /**
+   * Liest die Daten und liefert sie als JSON-Text.
+   * @return JSON.
+   * @throws Exception
+   */
+  public static String lade() throws Exception
+  {
+    long t0 = System.currentTimeMillis();
+    List<String> diag = new ArrayList<String>();
+    SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd");
+
+    ////////////////////////////////////////////////////////////////////////
+    // Kategorien
+    Map<Integer, Kat> kats = new LinkedHashMap<Integer, Kat>();
+    DBIterator<UmsatzTyp> kit = UmsatzTypUtil.getAll();
+    while (kit.hasNext())
+    {
+      UmsatzTyp ut = kit.next();
+      Kat k = new Kat();
+      k.id = Integer.parseInt(ut.getID());
+      k.name = ut.getName();
+      GenericObjectNode p = ut.getParent();
+      k.parent = p == null ? null : Integer.valueOf(Integer.parseInt(p.getID()));
+      k.typ = ut.getTyp();
+      try
+      {
+        k.skip = UmsatzTypUtil.isExcludedFromReports(ut);
+      }
+      catch (Throwable t)
+      {
+        // aeltere Hibiscus-Version ohne diese Funktion
+        k.skip = false;
+      }
+      kats.put(Integer.valueOf(k.id), k);
+    }
+    for (Kat k : kats.values())
+    {
+      // Oberkategorie, die es nicht (mehr) gibt: wie Hibiscus als oberste Ebene behandeln
+      if (k.parent != null && !kats.containsKey(k.parent))
+        k.parent = null;
+    }
+
+    ////////////////////////////////////////////////////////////////////////
+    // Konten und Umsaetze
+    List<Kto> konten = new ArrayList<Kto>();
+    List<String> depots = new ArrayList<String>();
+    List<String> fremd = new ArrayList<String>();
+    int anzUmsaetze = 0, anzOhneKat = 0, anzUmbuchung = 0, anzDepotViewer = 0, anzKatFehler = 0, anzOhneDatum = 0;
+    double summeOhneKat = 0d;
+
+    DBIterator<Konto> konIt = Settings.getDBService().createList(Konto.class);
+    konIt.setOrder("ORDER BY id");
+    while (konIt.hasNext())
+    {
+      Konto konto = konIt.next();
+      String name = konto.getBezeichnung();
+      if (name == null || name.trim().length() == 0)
+        name = ((konto.getName() == null ? "" : konto.getName() + " ") + (konto.getKontonummer() == null ? "" : konto.getKontonummer())).trim();
+      if (name.length() == 0)
+        name = "Konto " + konto.getID();
+
+      KontoType kt = null;
+      try
+      {
+        kt = KontoType.find(konto.getAccountType());
+      }
+      catch (Throwable t)
+      {
+        // Kontotyp unbekannt: als Girokonto behandeln
+      }
+      if (kt == KontoType.WERTPAPIERDEPOT || kt == KontoType.FONDSDEPOT)
+      {
+        depots.add(name);
+        continue;
+      }
+
+      Kto c = new Kto();
+      c.id = Integer.parseInt(konto.getID());
+      c.name = konto.hasFlag(Konto.FLAG_DISABLED) ? name + " (deaktiviert)" : name;
+      c.typ = typFuer(kt);
+      c.bank = konto.getBLZ() == null ? "" : konto.getBLZ();
+      c.aktuell = konto.getSaldo();
+      String w = konto.getWaehrung();
+      if (w != null && w.trim().length() > 0 && !"EUR".equalsIgnoreCase(w.trim()))
+        fremd.add(name + " (" + w.trim() + ")");
+
+      DBIterator<Umsatz> ul = Settings.getDBService().createList(Umsatz.class);
+      ul.addFilter("konto_id = ?", Integer.valueOf(c.id));
+      ul.setOrder("ORDER BY datum,id");
+      while (ul.hasNext())
+      {
+        Umsatz u = ul.next();
+        String kom = u.getKommentar();
+        if (kom != null && kom.toLowerCase(Locale.ROOT).contains("depotviewer"))
+        {
+          anzDepotViewer++;
+          continue;
+        }
+        Date d = u.getDatum();
+        if (d == null)
+        {
+          anzOhneDatum++;
+          continue;
+        }
+
+        Buchung b = new Buchung();
+        b.id = Integer.parseInt(u.getID());
+        b.datum = d;
+        b.betrag = u.getBetrag();
+        b.empfaenger = nz(u.getGegenkontoName());
+        b.zweck = zweck(u);
+
+        UmsatzTyp ut = null;
+        try
+        {
+          ut = u.getUmsatzTyp();
+        }
+        catch (Exception e)
+        {
+          anzKatFehler++;
+        }
+        Kat k = ut == null ? null : kats.get(Integer.valueOf(Integer.parseInt(ut.getID())));
+        if (k != null && k.skip)
+        {
+          b.umbuchung = true;
+          anzUmbuchung++;
+        }
+        else if (k != null)
+        {
+          b.kat = Integer.valueOf(k.id);
+          k.summe += b.betrag;
+        }
+        else
+        {
+          anzOhneKat++;
+          summeOhneKat += b.betrag;
+          b.kat = Integer.valueOf(b.betrag >= 0 ? ID_UNZUGEORDNET_E : ID_UNZUGEORDNET_A);
+        }
+        c.buchungen.add(b);
+        anzUmsaetze++;
+      }
+      konten.add(c);
+    }
+
+    ////////////////////////////////////////////////////////////////////////
+    // Art (Einnahme/Ausgabe) der Kategorien: Unterkategorien erben von der obersten Ebene,
+    // eine oberste Kategorie vom Typ "egal" richtet sich nach ihrer Nettosumme.
+    Map<Integer, Double> wurzelSumme = new HashMap<Integer, Double>();
+    for (Kat k : kats.values())
+    {
+      Kat w = wurzel(k, kats);
+      Double s = wurzelSumme.get(Integer.valueOf(w.id));
+      wurzelSumme.put(Integer.valueOf(w.id), Double.valueOf((s == null ? 0d : s.doubleValue()) + k.summe));
+    }
+    int anzTypAbweichung = 0;
+    for (Kat k : kats.values())
+    {
+      Kat w = wurzel(k, kats);
+      if (w.typ == UmsatzTyp.TYP_EINNAHME)
+        k.art = "E";
+      else if (w.typ == UmsatzTyp.TYP_AUSGABE)
+        k.art = "A";
+      else
+        k.art = wurzelSumme.get(Integer.valueOf(w.id)).doubleValue() > 0d ? "E" : "A";
+      if (w != k && (k.typ == UmsatzTyp.TYP_EINNAHME || k.typ == UmsatzTyp.TYP_AUSGABE)
+          && !k.art.equals(k.typ == UmsatzTyp.TYP_EINNAHME ? "E" : "A"))
+        anzTypAbweichung++;
+    }
+
+    ////////////////////////////////////////////////////////////////////////
+    // Zeitraum und Salden
+    Date heute = new Date();
+    String stand = df.format(heute);
+    Date erste = null;
+    for (Kto c : konten)
+    {
+      if (c.buchungen.size() > 0)
+      {
+        Date d = c.buchungen.get(0).datum;
+        if (erste == null || d.before(erste))
+          erste = d;
+      }
+    }
+    Calendar startCal = new GregorianCalendar();
+    startCal.setTime(erste != null ? erste : heute);
+    if (erste == null)
+      startCal.add(Calendar.MONTH, -12);
+    startCal.set(Calendar.DAY_OF_MONTH, 1);
+    String start = df.format(startCal.getTime());
+
+    ////////////////////////////////////////////////////////////////////////
+    // JSON schreiben
+    StringBuilder sb = new StringBuilder(1 << 20);
+    sb.append("{\"meta\":{\"stand\":").append(q(stand));
+    sb.append(",\"start\":").append(q(start));
+    sb.append(",\"waehrung\":\"EUR\",\"quelle\":\"live\",\"diagnose\":[");
+
+    diag.add("Die Zahlen stammen aus der Hibiscus-Datenbank dieser Jameica-Umgebung und werden nur gelesen, nichts wird ver\u00e4ndert.");
+    diag.add(konten.size() + " Konten und " + anzUmsaetze + " Ums\u00e4tze \u00fcbernommen.");
+    if (depots.size() > 0)
+      diag.add("Depotkonten ausgelassen: " + join(depots) + ".");
+    if (anzDepotViewer > 0)
+      diag.add(anzDepotViewer + " vom Depot-Viewer erzeugte Ums\u00e4tze wurden ignoriert (sonst w\u00e4ren sie doppelt gez\u00e4hlt).");
+    diag.add(anzUmbuchung + " Ums\u00e4tze sind Umbuchungen (Kategorien mit \"von Auswertungen ausschlie\u00dfen\") und z\u00e4hlen weder als Einnahme noch als Ausgabe.");
+    diag.add(anzOhneKat + " Ums\u00e4tze haben keine Kategorie (Nettobetrag " + betragText(summeOhneKat) + "). Sie stehen unter \"Nicht zugeordnet\".");
+    if (anzKatFehler > 0)
+      diag.add(anzKatFehler + " Ums\u00e4tze konnten wegen eines fehlerhaften Suchmusters in einer Kategorie nicht zugeordnet werden.");
+    if (anzTypAbweichung > 0)
+      diag.add(anzTypAbweichung + " Kategorien haben einen anderen Typ (Einnahme/Ausgabe) als ihre Oberkategorie und wurden der Oberkategorie angepasst.");
+    if (fremd.size() > 0)
+      diag.add("Konten in anderer W\u00e4hrung (Betr\u00e4ge nicht umgerechnet): " + join(fremd) + ".");
+    if (anzOhneDatum > 0)
+      diag.add(anzOhneDatum + " Ums\u00e4tze ohne Datum wurden ausgelassen.");
+    diag.add("Salden werden vom aktuellen Kontosaldo aus r\u00fcckw\u00e4rts aus den Ums\u00e4tzen berechnet. Fehlen Ums\u00e4tze, sind die \u00e4lteren Salden um den fehlenden Betrag verschoben.");
+
+    for (int i = 0; i < diag.size(); i++)
+    {
+      if (i > 0)
+        sb.append(',');
+      sb.append(q(diag.get(i)));
+    }
+    sb.append("]}");
+
+    // Konten
+    sb.append(",\"konten\":[");
+    for (int i = 0; i < konten.size(); i++)
+    {
+      Kto c = konten.get(i);
+      if (i > 0)
+        sb.append(',');
+      sb.append("{\"id\":").append(c.id).append(",\"name\":").append(q(c.name)).append(",\"typ\":").append(q(c.typ));
+      sb.append(",\"bank\":").append(q(c.bank)).append(",\"aktuell\":").append(n(c.aktuell)).append('}');
+    }
+    sb.append(']');
+
+    // Kategorien
+    sb.append(",\"kategorien\":[");
+    boolean first = true;
+    for (Kat k : kats.values())
+    {
+      if (k.skip)
+        continue;
+      if (!first)
+        sb.append(',');
+      first = false;
+      sb.append("{\"id\":").append(k.id).append(",\"name\":").append(q(k.name)).append(",\"parent\":");
+      sb.append(k.parent == null ? "null" : k.parent.toString()).append(",\"art\":").append(q(k.art)).append('}');
+    }
+    if (!first)
+      sb.append(',');
+    sb.append("{\"id\":").append(ID_UNZUGEORDNET_E).append(",\"name\":\"Nicht zugeordnet (Einnahmen)\",\"parent\":null,\"art\":\"E\"}");
+    sb.append(",{\"id\":").append(ID_UNZUGEORDNET_A).append(",\"name\":\"Nicht zugeordnet (Ausgaben)\",\"parent\":null,\"art\":\"A\"}");
+    sb.append(']');
+
+    // Salden: Monatsenden plus aktueller Stand, rueckwaerts vom Kontosaldo gerechnet
+    sb.append(",\"salden\":[");
+    first = true;
+    for (Kto c : konten)
+    {
+      List<Buchung> bl = c.buchungen;
+      int n = bl.size();
+      double[] nach = new double[n];
+      double lauf = c.aktuell;
+      for (int i = n - 1; i >= 0; i--)
+      {
+        nach[i] = lauf;
+        lauf -= bl.get(i).betrag;
+      }
+      double eroeffnung = lauf;
+
+      if (n > 0)
+      {
+        Calendar cal = new GregorianCalendar();
+        cal.setTime(bl.get(0).datum);
+        cal.set(Calendar.DAY_OF_MONTH, 1);
+        cal.add(Calendar.DAY_OF_MONTH, -1);
+        first = salden(sb, first, c.id, df.format(cal.getTime()), eroeffnung);
+
+        // Monatsenden vom Monat der ersten Buchung bis zum Vormonat von heute
+        Calendar ende = new GregorianCalendar();
+        ende.setTime(bl.get(0).datum);
+        ende.set(Calendar.DAY_OF_MONTH, 1);
+        ende.add(Calendar.MONTH, 1);
+        ende.add(Calendar.DAY_OF_MONTH, -1); // Ende des ersten Monats
+        int idx = 0;
+        double akt = eroeffnung;
+        while (df.format(ende.getTime()).compareTo(stand) < 0)
+        {
+          String es = df.format(ende.getTime());
+          while (idx < n && df.format(bl.get(idx).datum).compareTo(es) <= 0)
+          {
+            akt = nach[idx];
+            idx++;
+          }
+          first = salden(sb, first, c.id, es, akt);
+          ende.set(Calendar.DAY_OF_MONTH, 1);
+          ende.add(Calendar.MONTH, 2);
+          ende.add(Calendar.DAY_OF_MONTH, -1);
+        }
+      }
+      first = salden(sb, first, c.id, stand, c.aktuell);
+    }
+    sb.append(']');
+
+    // Buchungen
+    sb.append(",\"buchungen\":[");
+    first = true;
+    for (Kto c : konten)
+    {
+      for (Buchung b : c.buchungen)
+      {
+        if (!first)
+          sb.append(',');
+        first = false;
+        sb.append("{\"datum\":").append(q(df.format(b.datum))).append(",\"konto\":").append(c.id);
+        sb.append(",\"betrag\":").append(n(b.betrag));
+        sb.append(",\"empfaenger\":").append(q(b.empfaenger)).append(",\"zweck\":").append(q(b.zweck));
+        sb.append(",\"kategorie\":").append(b.kat == null ? "null" : b.kat.toString());
+        sb.append(",\"umbuchung\":").append(b.umbuchung ? 1 : 0).append(",\"id\":").append(b.id).append('}');
+      }
+    }
+    sb.append("]}");
+
+    Logger.info("cockpit data built: " + konten.size() + " accounts, " + anzUmsaetze + " bookings, " + (System.currentTimeMillis() - t0) + " ms");
+    return sb.toString();
+  }
+
+  private static boolean salden(StringBuilder sb, boolean first, int konto, String datum, double wert)
+  {
+    if (!first)
+      sb.append(',');
+    sb.append("{\"konto\":").append(konto).append(",\"datum\":").append(q(datum)).append(",\"wert\":").append(n(wert)).append('}');
+    return false;
+  }
+
+  private static Kat wurzel(Kat k, Map<Integer, Kat> kats)
+  {
+    Kat cur = k;
+    for (int i = 0; i < 100 && cur.parent != null; i++)
+    {
+      Kat p = kats.get(cur.parent);
+      if (p == null)
+        break;
+      cur = p;
+    }
+    return cur;
+  }
+
+  private static String typFuer(KontoType kt)
+  {
+    if (kt == null)
+      return "GIRO";
+    switch (kt)
+    {
+      case SPAR:
+      case FESTGELD:
+      case BAUSPAR:
+      case VERSICHERUNG:
+      case SONSTIGE:
+        return "SPAR";
+      case KREDITKARTE:
+        return "KREDITKARTE";
+      case DARLEHEN:
+        return "DARLEHEN";
+      default:
+        return "GIRO";
+    }
+  }
+
+  private static String zweck(Umsatz u) throws java.rmi.RemoteException
+  {
+    StringBuilder sb = new StringBuilder();
+    add(sb, u.getZweck());
+    add(sb, u.getZweck2());
+    String[] weitere = u.getWeitereVerwendungszwecke();
+    if (weitere != null)
+    {
+      for (String s : weitere)
+        add(sb, s);
+    }
+    return sb.toString();
+  }
+
+  private static void add(StringBuilder sb, String s)
+  {
+    if (s == null)
+      return;
+    s = s.trim();
+    if (s.length() == 0)
+      return;
+    if (sb.length() > 0)
+      sb.append(' ');
+    sb.append(s);
+  }
+
+  private static String nz(String s)
+  {
+    return s == null ? "" : s.trim();
+  }
+
+  private static String join(List<String> l)
+  {
+    StringBuilder sb = new StringBuilder();
+    for (String s : l)
+    {
+      if (sb.length() > 0)
+        sb.append(", ");
+      sb.append(s);
+    }
+    return sb.toString();
+  }
+
+  private static String betragText(double d)
+  {
+    return String.format(Locale.GERMANY, "%,.2f \u20ac", Double.valueOf(d));
+  }
+
+  private static String n(double d)
+  {
+    return new BigDecimal(d).setScale(2, RoundingMode.HALF_UP).toPlainString();
+  }
+
+  private static String q(String s)
+  {
+    StringBuilder sb = new StringBuilder(s.length() + 2);
+    sb.append('"');
+    for (int i = 0; i < s.length(); i++)
+    {
+      char c = s.charAt(i);
+      switch (c)
+      {
+        case '"':
+          sb.append("\\\"");
+          break;
+        case '\\':
+          sb.append("\\\\");
+          break;
+        case '\n':
+          sb.append("\\n");
+          break;
+        case '\r':
+          sb.append("\\r");
+          break;
+        case '\t':
+          sb.append("\\t");
+          break;
+        default:
+          if (c < 0x20)
+            sb.append(String.format("\\u%04x", Integer.valueOf(c)));
+          else
+            sb.append(c);
+      }
+    }
+    sb.append('"');
+    return sb.toString();
+  }
+}

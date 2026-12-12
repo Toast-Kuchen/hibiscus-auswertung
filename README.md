@@ -6,15 +6,28 @@ Ziel: Quicken-ähnliche Auswertungen (Einnahmen/Ausgaben je Monat, Vermögensent
 
 ## Stand
 
-Version 0.1: Gerüst. Das Plugin fügt im Navigationsbaum den Eintrag **Cockpit** hinzu. Die Ansicht zeigt die Auswertungsseite mit **erfundenen Demo-Daten**. Echte Hibiscus-Daten folgen im nächsten Schritt.
+Version 0.2: Das Cockpit liest jetzt **echte Daten aus der Hibiscus-Datenbank** (nur lesend, es wird nichts verändert). Die Daten bleiben auf dem eigenen Rechner; die erzeugte Seite liegt im Arbeitsordner des Plugins (`cockpit/cockpit.html`) und wird bei jedem Öffnen neu geschrieben.
 
-- Die Seite wird im eingebetteten Browser von Jameica gezeigt. Steht dieser auf dem System nicht zur Verfügung, erscheint ein Hinweis mit einem Knopf, der die Seite im Standardbrowser öffnet.
-- Im Test unter Linux (ohne WebKit) funktionierte nur der Rückfall. Der eingebettete Browser ist unter Windows noch ungetestet.
+Regeln bei der Datenübernahme:
+
+- **Konten:** alle Konten außer Wertpapier- und Fondsdepots. Deaktivierte Konten bleiben dabei, mit dem Zusatz "(deaktiviert)".
+- **Kategorien:** wie in Hibiscus, also feste Zuordnung oder Suchmuster. Die Hierarchie (Oberkategorie und Unterkategorien) bleibt erhalten. Kategorien vom Typ "egal" erben Einnahme oder Ausgabe von der Oberkategorie, oberste "egal"-Kategorien richten sich nach ihrer Nettosumme.
+- **Umbuchungen:** Kategorien, die in Hibiscus mit "von Auswertungen ausschließen" markiert sind (auch über eine Oberkategorie), zählen nicht als Einnahme oder Ausgabe.
+- **Ohne Kategorie:** erscheinen unter "Nicht zugeordnet (Einnahmen)" und "Nicht zugeordnet (Ausgaben)".
+- **Depot-Viewer:** Umsätze mit dem Kommentar "Automatisch erzeugt von DepotViewer" werden ignoriert, damit nichts doppelt gezählt wird.
+- **Salden:** vom aktuellen Kontosaldo rückwärts aus den Umsätzen berechnet (Monatsenden plus aktueller Stand).
+- Unten auf der Seite steht eine Liste "Hinweise zu den Daten" mit Zahlen zu diesen Punkten.
+- Das Lesen läuft im Hintergrund; bei Fehlern erscheint ein Hinweis und die Seite zeigt erfundene Demo-Daten.
+
+Weiteres:
+
+- Die Seite wird im eingebetteten Browser von Jameica gezeigt (unter Windows bestätigt). Steht dieser nicht zur Verfügung, erscheint ein Hinweis mit einem Knopf, der die Seite im Standardbrowser öffnet.
+- Getestet mit erfundenen Daten (mehrere Konten, Kategorien, Umbuchungen, Fremdwährung, Depotkonto). Mit echten Daten bisher nicht.
 
 ## Geplant
 
-1. Anbindung an die echten Hibiscus-Daten (Umsätze, Konten, Kategorien).
-2. Depot-Modul (Positionen, Tageskurse, Depotwert) ohne Depot-Viewer.
+1. Feinschliff nach ersten Läufen mit den echten Daten (Umbuchungen, Zuordnung, Salden prüfen).
+2. Depot-Modul (Positionen, Tageskurse, Depotwert) ohne Depot-Viewer, siehe Schwester-Repository hibiscus-depot.
 
 ## Installation
 

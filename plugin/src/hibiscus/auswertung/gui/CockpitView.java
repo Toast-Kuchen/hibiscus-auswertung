@@ -17,11 +17,14 @@ import de.willuhn.jameica.gui.parts.Button;
 import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
+import hibiscus.auswertung.daten.CockpitDaten;
 
 /**
- * Die Cockpit-Ansicht. Zeigt die Auswertungsseite im eingebetteten Browser.
+ * Die Cockpit-Ansicht. Liest die Daten im Hintergrund aus der Hibiscus-Datenbank und zeigt
+ * die Auswertungsseite danach im eingebetteten Browser.
  * Steht auf dem System kein eingebetteter Browser zur Verfuegung, erscheint stattdessen
  * ein Hinweis mit einem Knopf, der die Seite im Standardbrowser oeffnet.
+ * Koennen die Daten nicht gelesen werden, zeigt die Ansicht mit einem Hinweis die Demo-Daten.
  */
 public class CockpitView extends AbstractView
 {
@@ -30,17 +33,82 @@ public class CockpitView extends AbstractView
    */
   public void bind() throws Exception
   {
-    GUI.getView().setTitle("Cockpit (Demo mit erfundenen Daten)");
+    GUI.getView().setTitle("Cockpit");
 
-    final File page = CockpitPage.write();
-    final String url = page.toURI().toString();
-
-    Composite parent = getParent();
+    final Composite parent = getParent();
     GridLayout gl = new GridLayout(1, false);
     gl.marginWidth = 0;
     gl.marginHeight = 0;
     parent.setLayout(gl);
 
+    final Label status = new Label(parent, SWT.WRAP);
+    status.setText("Die Daten werden aus Hibiscus gelesen \u2026");
+    status.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
+
+    Thread t = new Thread("cockpit-data")
+    {
+      public void run()
+      {
+        String json = null;
+        String fehler = null;
+        File page = null;
+        try
+        {
+          json = CockpitDaten.lade();
+        }
+        catch (Throwable e)
+        {
+          Logger.error("unable to read cockpit data", e);
+          fehler = e.getClass().getSimpleName() + (e.getMessage() != null ? ": " + e.getMessage() : "");
+        }
+        try
+        {
+          page = CockpitPage.write(json);
+        }
+        catch (Throwable e)
+        {
+          Logger.error("unable to write cockpit page", e);
+          fehler = e.getClass().getSimpleName() + (e.getMessage() != null ? ": " + e.getMessage() : "");
+        }
+
+        final File file = page;
+        final String err = fehler;
+        final boolean demo = json == null;
+        GUI.getDisplay().asyncExec(new Runnable()
+        {
+          public void run()
+          {
+            if (parent.isDisposed())
+              return;
+            zeige(parent, status, file, err, demo);
+          }
+        });
+      }
+    };
+    t.setDaemon(true);
+    t.start();
+  }
+
+  private void zeige(Composite parent, Label status, File page, String fehler, boolean demo)
+  {
+    if (page == null)
+    {
+      status.setText("Das Cockpit konnte nicht erstellt werden: " + fehler);
+      parent.layout(true);
+      return;
+    }
+
+    if (demo)
+    {
+      GUI.getView().setTitle("Cockpit (Demo mit erfundenen Daten)");
+      status.setText("Die Daten konnten nicht aus Hibiscus gelesen werden (" + fehler + "). Angezeigt werden erfundene Demo-Daten.");
+    }
+    else
+    {
+      status.dispose();
+    }
+
+    final String url = page.toURI().toString();
     boolean embedded = false;
     try
     {
@@ -68,10 +136,18 @@ public class CockpitView extends AbstractView
       }
     };
 
-    ButtonArea buttons = new ButtonArea();
-    buttons.addButton(new Button(embedded ? "Im Standardbrowser \u00f6ffnen" : "Cockpit im Standardbrowser \u00f6ffnen", open, null, !embedded));
-    buttons.paint(parent);
+    try
+    {
+      ButtonArea buttons = new ButtonArea();
+      buttons.addButton(new Button(embedded ? "Im Standardbrowser \u00f6ffnen" : "Cockpit im Standardbrowser \u00f6ffnen", open, null, !embedded));
+      buttons.paint(parent);
+    }
+    catch (Exception e)
+    {
+      Logger.error("unable to paint buttons", e);
+    }
+    parent.layout(true);
 
-    Logger.info("cockpit view ready (embedded browser: " + embedded + ", file: " + page + ")");
+    Logger.info("cockpit view ready (embedded browser: " + embedded + ", demo: " + demo + ", file: " + page + ")");
   }
 }

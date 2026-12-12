@@ -15,7 +15,8 @@ import hibiscus.auswertung.AuswertungPlugin;
  * Erzeugt die eigenstaendige HTML-Seite des Cockpits.
  * Die Daten werden direkt in die Seite eingebettet, damit sie ohne Webserver und ohne
  * Nachladen funktioniert (sowohl im eingebetteten Browser als auch im Standardbrowser).
- * Aktuell sind das erfundene Demo-Daten.
+ * Die Daten kommen aus der Hibiscus-Datenbank (siehe CockpitDaten); ohne Daten werden
+ * erfundene Demo-Daten eingebettet.
  */
 public class CockpitPage
 {
@@ -23,13 +24,14 @@ public class CockpitPage
 
   /**
    * Schreibt die Seite in den Arbeitsordner des Plugins und liefert die Datei.
+   * @param data die Cockpit-Daten als JSON. Bei null werden die Demo-Daten verwendet.
    * @return die HTML-Datei.
    * @throws IOException
    */
-  public static File write() throws IOException
+  public static File write(String data) throws IOException
   {
     String html = read("/cockpit/index.html");
-    String json = read("/cockpit/demo-data.json");
+    String json = data != null ? data : read("/cockpit/demo-data.json");
 
     // JSON ist (bis auf U+2028/2029) gueltiger JavaScript-Code. "</" wird entschaerft,
     // damit die Daten das umgebende script-Element nie beenden koennen.
