@@ -6,7 +6,7 @@ Ziel: Quicken-ähnliche Auswertungen (Einnahmen/Ausgaben je Monat, Vermögensent
 
 ## Stand
 
-Version 0.2: Das Cockpit liest jetzt **echte Daten aus der Hibiscus-Datenbank** (nur lesend, es wird nichts verändert). Die Daten bleiben auf dem eigenen Rechner; die erzeugte Seite liegt im Arbeitsordner des Plugins (`cockpit/cockpit.html`) und wird bei jedem Öffnen neu geschrieben.
+Version 0.3: Das Cockpit liest **echte Daten aus der Hibiscus-Datenbank** (nur lesend, es wird nichts verändert). Neu in 0.3: Kategorien in beliebiger Tiefe, Kreisdiagramm, Drilldown-Fenster, gemerkte Filter und ein Icon im Navigationsbaum. Die Daten bleiben auf dem eigenen Rechner; die erzeugte Seite liegt im Arbeitsordner des Plugins (`cockpit/cockpit.html`) und wird bei jedem Öffnen neu geschrieben.
 
 Regeln bei der Datenübernahme:
 
@@ -18,6 +18,14 @@ Regeln bei der Datenübernahme:
 - **Salden:** vom aktuellen Kontosaldo rückwärts aus den Umsätzen berechnet (Monatsenden plus aktueller Stand).
 - Unten auf der Seite steht eine Liste "Hinweise zu den Daten" mit Zahlen zu diesen Punkten.
 - Das Lesen läuft im Hintergrund; bei Fehlern erscheint ein Hinweis und die Seite zeigt erfundene Demo-Daten.
+
+Neu in 0.3:
+
+- **Beliebige Kategorietiefe:** Unterkategorien der 3., 4. und weiterer Ebenen erscheinen im Filter, in "Kategorien im Vergleich" (Haupt = oberste Ebene, Unter = einzelne Kategorie mit Pfad) und in der Monatsübersicht (aufklappbarer Baum). Beträge, die direkt auf einer Oberkategorie gebucht sind, stehen als "direkt gebucht" daneben und gehen nicht mehr verloren.
+- **Kreisdiagramm:** "Kategorien im Vergleich" lässt sich zwischen Balken und Kreis umschalten. Die größten 8 Kategorien bekommen eine eigene Farbe, der Rest steht gesammelt unter "Übrige".
+- **Drilldown:** Ein Klick auf eine Kategorie mit Unterkategorien öffnet ein Fenster (Overlay in der Seite) mit deren Aufschlüsselung als Balken oder Kreis. Weiter klicken geht eine Ebene tiefer, oben zeigt ein Pfad (Brotkrumen) den Weg zurück. Blätter öffnen die Buchungsliste.
+- **Filter merken:** Zeitraum, Vergleich, Konten, Kategorien, Haupt/Unter, Ausgaben/Einnahmen, Ansichten, Sortierung und aufgeklappte Zweige werden in den Jameica-Einstellungen des Plugins gespeichert und beim nächsten Öffnen wiederhergestellt. Neue Konten und Kategorien sind automatisch eingeschaltet.
+- **Icon** im Navigationsbaum (Ring- und Balkendiagramm), in vier Größen für hochauflösende Bildschirme.
 
 Weiteres:
 
@@ -69,6 +77,7 @@ Aufbau:
 - `plugin/plugin.xml` Plugin-Beschreibung (Navigationseintrag, Abhängigkeiten)
 - `plugin/src/` Java-Code (nur ASCII, Umlaute als `\uXXXX`)
 - `plugin/resources/cockpit/` Auswertungsseite und Demo-Daten
+- `plugin/resources/img/` Navigations-Icon (16/24/32/48 px, Skript: `tools/icons-zeichnen.py`)
 - `tools/` Build- und Hilfsskripte
 
 ## Hinweise

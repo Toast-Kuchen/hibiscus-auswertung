@@ -21,26 +21,34 @@ import hibiscus.auswertung.AuswertungPlugin;
 public class CockpitPage
 {
   private final static String PLACEHOLDER = "/*COCKPIT_DATA*/null";
+  private final static String PLACEHOLDER_STATE = "/*COCKPIT_STATE*/null";
 
   /**
    * Schreibt die Seite in den Arbeitsordner des Plugins und liefert die Datei.
    * @param data die Cockpit-Daten als JSON. Bei null werden die Demo-Daten verwendet.
+   * @param state die zuletzt gemerkten Filter-Einstellungen als JSON. Darf null sein.
    * @return die HTML-Datei.
    * @throws IOException
    */
-  public static File write(String data) throws IOException
+  public static File write(String data, String state) throws IOException
   {
     String html = read("/cockpit/index.html");
     String json = data != null ? data : read("/cockpit/demo-data.json");
 
     // JSON ist (bis auf U+2028/2029) gueltiger JavaScript-Code. "</" wird entschaerft,
     // damit die Daten das umgebende script-Element nie beenden koennen.
-    json = json.replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+    json = safe(json);
 
     int i = html.indexOf(PLACEHOLDER);
     if (i < 0)
       throw new IOException("Platzhalter f\u00fcr die Daten fehlt in cockpit/index.html");
     html = html.substring(0, i) + json + html.substring(i + PLACEHOLDER.length());
+
+    // Gemerkte Filter. Ungueltiges JSON wird verworfen, die Seite prueft die Werte zusaetzlich selbst.
+    String st = state != null && state.trim().startsWith("{") && state.length() < 200000 ? safe(state) : "null";
+    i = html.indexOf(PLACEHOLDER_STATE);
+    if (i >= 0)
+      html = html.substring(0, i) + st + html.substring(i + PLACEHOLDER_STATE.length());
 
     File dir = new File(Application.getPluginLoader().getPlugin(AuswertungPlugin.class).getResources().getWorkPath(), "cockpit");
     if (!dir.exists() && !dir.mkdirs())
@@ -52,6 +60,11 @@ public class CockpitPage
       os.write(html.getBytes(StandardCharsets.UTF_8));
     }
     return file;
+  }
+
+  private static String safe(String json)
+  {
+    return json.replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
   }
 
   private static String read(String resource) throws IOException

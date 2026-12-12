@@ -59,9 +59,9 @@ tr.dim{opacity:.45}tr.acc{cursor:pointer}tr.acc:hover td{background:var(--hover)
 button.cell{font:inherit;color:inherit;background:none;border:0;padding:2px 4px;border-radius:4px;cursor:pointer;font-variant-numeric:tabular-nums}
 button.cell:hover{background:var(--hover);text-decoration:underline}
 button.tg{font:inherit;background:none;border:0;color:var(--ink2);cursor:pointer;width:20px}
-.sub1 td:first-child{padding-left:30px;color:var(--ink2)}
+.sub1 td:first-child{padding-left:30px;color:var(--ink2)}.sub td:first-child{color:var(--ink2)}
 .muted{color:var(--ink2)}.empty{padding:28px 8px;text-align:center;color:var(--ink2)}
-.tip{position:fixed;z-index:60;pointer-events:none;background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:8px 10px;box-shadow:var(--shadow);font-size:12px;max-width:290px}
+.tip{position:fixed;z-index:90;pointer-events:none;background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:8px 10px;box-shadow:var(--shadow);font-size:12px;max-width:290px}
 .tip .tt{font-weight:600;margin-bottom:4px}.tip .r{display:flex;gap:8px;align-items:center;white-space:nowrap}
 .tip .k{display:inline-block;width:10px;height:3px;border-radius:2px;flex:none}.tip .r b{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}.tip .r span{color:var(--ink2)}
 .sbd{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:70}
@@ -73,6 +73,27 @@ button.tg{font:inherit;background:none;border:0;color:var(--ink2);cursor:pointer
 .sheet th:nth-child(2),.sheet td:nth-child(2){text-align:left}
 footer.note{margin-top:16px;color:var(--ink2);font-size:12px}
 @media(max-width:700px){.filters{position:static}.k-v{font-size:20px}.kpi{padding:10px 12px}.pv th:first-child,.pv td:first-child{min-width:132px}.card{padding:12px}.range{margin-left:0;width:100%}}
+:root{--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647;--c9:#a3a3a3}
+@media (prefers-color-scheme:dark){:root{--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263;--c9:#6b6b6b}}
+.pie{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:center;padding:4px 0}
+.pie svg{flex:none;max-width:100%;height:auto}
+.pie ul{list-style:none;margin:0;padding:0;flex:1 1 250px;min-width:230px}
+.pie li button{display:grid;grid-template-columns:14px minmax(0,1fr) auto 52px;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--grid);padding:5px 4px;font:inherit;color:inherit;cursor:pointer}
+.pie li button:hover{background:var(--hover)}.pie li button[disabled]{cursor:default}.pie li button[disabled]:hover{background:none}
+.pie li .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pie li .am{font-variant-numeric:tabular-nums}.pie li .pc{color:var(--ink2);text-align:right;font-variant-numeric:tabular-nums}
+.pie li .sw{margin:0}
+.pie path.sl{stroke:var(--surface);stroke-width:2;cursor:pointer}.pie g.slg:hover path.sl{opacity:.86}.pie g.slg:focus{outline:none}.pie g.slg:focus path.sl{stroke:var(--ink);stroke-width:3}
+svg text.pl{fill:#fff;font-weight:600;font-size:11px;pointer-events:none}svg text.pl.y{fill:#0b0b0b}
+@media (prefers-color-scheme:dark){svg text.pl.y{fill:#fff}}
+.sbd.d{z-index:64}
+.dlg{position:fixed;z-index:65;left:50%;top:50%;transform:translate(-50%,-50%);width:min(920px,96vw);max-height:92vh;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--axis);border-radius:12px;box-shadow:var(--shadow)}
+.dlg header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:12px 16px;border-bottom:1px solid var(--grid)}
+.dlg .dgb{overflow:auto;padding:8px 16px 12px;flex:1}
+.dlg footer{padding:10px 16px;border-top:1px solid var(--grid);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.dgtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 6px}
+.crumbs{display:flex;flex-wrap:wrap;gap:2px 2px;align-items:center;margin-top:4px;font-size:12px}
+.crumbs button{font:inherit;background:none;border:0;color:var(--s1);cursor:pointer;padding:2px 4px;border-radius:4px}.crumbs button:hover{background:var(--hover);text-decoration:underline}
+.crumbs .cur{font-weight:600;padding:2px 4px}.crumbs i{color:var(--ink2);font-style:normal}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -111,8 +132,9 @@ footer.note{margin-top:16px;color:var(--ink2);font-size:12px}
       <div id="sumC"></div><div class="legend" id="legC"></div><div id="bodyC"></div>
     </section>
     <section class="card c-d" id="cardD" aria-labelledby="hD">
-      <div class="ch"><div><h2 id="hD">Kategorien im Vergleich</h2><p class="hint">Aktueller Zeitraum gegen den Vergleichszeitraum. Klick auf eine Zeile zeigt die Buchungen.</p></div>
-        <div class="tools"><div class="seg" id="segMode"><button type="button" data-v="A" aria-pressed="true">Ausgaben</button><button type="button" data-v="E" aria-pressed="false">Einnahmen</button></div>
+      <div class="ch"><div><h2 id="hD">Kategorien im Vergleich</h2><p class="hint">Aktueller Zeitraum gegen den Vergleichszeitraum. Klick auf eine Kategorie mit Unterkategorien öffnet die Aufschlüsselung, sonst die Buchungen. Haupt = oberste Ebene, Unter = einzelne Kategorie.</p></div>
+        <div class="tools"><div class="seg" data-card="D"><button type="button" data-v="bars" aria-pressed="true">Balken</button><button type="button" data-v="pie" aria-pressed="false">Kreis</button></div>
+        <div class="seg" id="segMode"><button type="button" data-v="A" aria-pressed="true">Ausgaben</button><button type="button" data-v="E" aria-pressed="false">Einnahmen</button></div>
         <div class="seg" id="segLevel"><button type="button" data-v="parent" aria-pressed="true">Haupt</button><button type="button" data-v="child" aria-pressed="false">Unter</button></div></div></div>
       <div class="legend" id="legD"></div><div id="bodyD"></div><div class="scroll tall" id="tblD" style="margin-top:10px"></div>
     </section>
@@ -133,7 +155,17 @@ footer.note{margin-top:16px;color:var(--ink2);font-size:12px}
   <div class="sb" id="shB"></div><footer id="shF"></footer>
 </aside>
 
-<script>window.COCKPIT_DATA = /*COCKPIT_DATA*/null;</script>
+<div class="sbd d" id="dbd" hidden></div>
+<section class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dgT" hidden>
+  <header><div><h2 id="dgT"></h2><nav class="crumbs" id="dgC" aria-label="Ebene wählen"></nav></div><button class="btn" id="dgX" type="button" aria-label="Schließen">✕</button></header>
+  <div class="dgb">
+    <div class="dgtools"><div class="seg" id="dgSeg"><button type="button" data-v="bars" aria-pressed="true">Balken</button><button type="button" data-v="pie" aria-pressed="false">Kreis</button></div><span class="hint" id="dgHint"></span></div>
+    <div class="legend" id="dgLeg"></div><div id="dgChart"></div><div class="scroll tall" id="dgTbl" style="margin-top:10px"></div>
+  </div>
+  <footer><button class="btn" id="dgSheet" type="button">Buchungen anzeigen</button><b id="dgSum"></b></footer>
+</section>
+
+<script>window.COCKPIT_DATA = /*COCKPIT_DATA*/null;window.COCKPIT_STATE = /*COCKPIT_STATE*/null;</script>
 <script>
 (() => {
 'use strict';
@@ -175,8 +207,13 @@ const TYP = { GIRO: 'Girokonten', SPAR: 'Sparkonten', KREDITKARTE: 'Kreditkarten
 const TYPORDER = ['GIRO', 'SPAR', 'KREDITKARTE', 'DARLEHEN', 'WERTPAPIERDEPOT'];
 const LIAB = new Set(['DARLEHEN', 'KREDITKARTE']);
 const PRESETS = [['l12', 'Letzte 12 Monate'], ['ytd', 'Dieses Jahr (bis heute)'], ['ly', 'Letztes Jahr'], ['l6', 'Letzte 6 Monate'], ['lq', 'Letztes Quartal'], ['tm', 'Dieser Monat'], ['all', 'Gesamter Zeitraum'], ['custom', 'Benutzerdefiniert …']];
-const state = { preset: 'l12', from: null, to: null, cmp: 'prev', acc: new Set(), cat: new Set(), level: 'parent', mode: 'A', views: { A: 'chart', C: 'chart' }, open: new Set(), sort: { k: 'cur', d: -1 } };
-const parentOf = id => { const c = CATS.get(id); return c.parent == null ? id : c.parent; };
+const state = { preset: 'l12', from: null, to: null, cmp: 'prev', acc: new Set(), cat: new Set(), level: 'parent', mode: 'A', views: { A: 'chart', C: 'chart', D: 'bars' }, open: new Set(), sort: { k: 'cur', d: -1 } };
+// Kategorien-Baum beliebiger Tiefe: SUB = Kategorie samt allen Unterkategorien, ORD = feste Reihenfolge
+const SUB = new Map(), ORD = new Map();
+const rootOf = id => { let c = CATS.get(id), n = 0; while (c && c.parent != null && CATS.has(c.parent) && n++ < 50) c = CATS.get(c.parent); return c ? c.id : id; };
+const pathOf = id => { const o = []; let c = CATS.get(id), n = 0; while (c && n++ < 50) { o.unshift(c.name); c = c.parent != null ? CATS.get(c.parent) : null; } return o; };
+const fullOf = id => pathOf(id).join(' › ');
+const inSub = (root, id) => SUB.get(root).has(id);
 
 function presetRange(id) {
   const st = DATA.meta.stand, { y, m } = parse(st);
@@ -401,32 +438,119 @@ function renderC(ctx) {
 }
 
 /* ---------- D: Kategorien im Vergleich ---------- */
+const sumSub = (m, id) => { let s = 0; for (const x of SUB.get(id)) s += m.get(x) || 0; return s; };
+const mkRow = (id, name, full, a, b, extra) => ({ id, name, full, cur: a, cmp: b, diff: a - b, pct: b ? (a - b) / b * 100 : null, ...extra });
+// Aufschlüsselung lohnt sich nur, wenn unterhalb der Kategorie selbst Beträge liegen
+const drillable = (id, ctx) => { for (const x of SUB.get(id)) if (x !== id && (ctx.cur.cat.has(x) || ctx.cmp.cat.has(x))) return true; return false; };
+function withShare(rows) { const tc = rows.reduce((s, r) => s + Math.max(r.cur, 0), 0); rows.forEach(r => { r.share = tc > 0 && r.cur > 0 ? r.cur / tc * 100 : 0; }); return rows; }
 function catRows(ctx) {
-  const key = id => state.level === 'parent' ? parentOf(id) : id, cur = new Map(), cmp = new Map();
+  const key = id => state.level === 'parent' ? rootOf(id) : id, cur = new Map(), cmp = new Map();
   for (const [id, v] of ctx.cur.cat) if (CATS.get(id).art === state.mode) cur.set(key(id), (cur.get(key(id)) || 0) + v);
   for (const [id, v] of ctx.cmp.cat) if (CATS.get(id).art === state.mode) cmp.set(key(id), (cmp.get(key(id)) || 0) + v);
-  return [...new Set([...cur.keys(), ...cmp.keys()])].map(id => {
-    const c = CATS.get(id), a = cur.get(id) || 0, b = cmp.get(id) || 0;
-    return { id, name: c.name, full: c.parent != null ? CATS.get(c.parent).name + ' › ' + c.name : c.name, cur: a, cmp: b, diff: a - b, pct: b ? (a - b) / b * 100 : null };
-  });
+  return withShare([...new Set([...cur.keys(), ...cmp.keys()])].map(id => mkRow(id, state.level === 'parent' ? CATS.get(id).name : pathOf(id).slice(-2).join(' › '), fullOf(id), cur.get(id) || 0, cmp.get(id) || 0, { kids: drillable(id, ctx) })));
+}
+function openCat(r, tag, el) {
+  if (r.kids) { drill(r.id, el); return; }
+  sheet(r.full + ' · ' + tag, state.level === 'parent' ? (b => inSub(r.id, b.kategorie)) : (b => b.kategorie === r.id), el);
+}
+function catTable(rows, label, onRow, sortable) {
+  const { k, d } = sortable ? state.sort : { k: 'cur', d: -1 }, val = r => k === 'name' ? r.name : (r[k] == null ? -Infinity : r[k]);
+  rows = rows.slice().sort((a, b) => (val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : 0) * d);
+  const th = (t, key) => sortable ? h('th', {}, h('button', { type: 'button', onclick: () => { state.sort = { k: key, d: state.sort.k === key ? -state.sort.d : (key === 'name' ? 1 : -1) }; renderD(LAST); persist(); }, text: t + (k === key ? (d > 0 ? ' ▲' : ' ▼') : '') })) : h('th', { text: t });
+  const tot = rows.reduce((s, r) => ({ cur: s.cur + r.cur, cmp: s.cmp + r.cmp }), { cur: 0, cmp: 0 });
+  return h('table', {}, h('thead', {}, h('tr', {}, th('Kategorie', 'name'), th('Aktuell', 'cur'), th('Anteil', 'share'), th('Vergleich', 'cmp'), th('Differenz', 'diff'), th('Abw. %', 'pct'))),
+    h('tbody', {}, ...rows.map(r => h('tr', { class: 'acc', tabindex: 0, onclick: e => onRow(r, e.currentTarget), onkeydown: e => { if (e.key === 'Enter') onRow(r, e.currentTarget); } }, h('td', { text: label(r) + (r.kids ? ' ›' : '') }), h('td', { text: EUR2(r.cur) }), h('td', { text: r.share ? nf1.format(r.share) + ' %' : '–' }), h('td', { text: EUR2(r.cmp) }), h('td', { text: sgn(r.diff, EUR2) }), h('td', { text: r.pct == null ? '–' : sgn(r.pct, v => nf1.format(v) + ' %') }))),
+      h('tr', { class: 'tot' }, h('td', { text: 'Summe' }), h('td', { text: EUR2(tot.cur) }), h('td', { text: '' }), h('td', { text: EUR2(tot.cmp) }), h('td', { text: sgn(tot.cur - tot.cmp, EUR2) }), h('td', { text: tot.cmp ? sgn((tot.cur - tot.cmp) / tot.cmp * 100, v => nf1.format(v) + ' %') : '–' }))));
 }
 function renderD(ctx) {
   const host = $('#bodyD'), tb = $('#tblD'), leg = $('#legD'); host.replaceChildren(); tb.replaceChildren(); leg.replaceChildren();
   const g = guard(); if (g) { host.append(empty(g)); return; }
-  const rows = catRows(ctx), tag = state.mode === 'A' ? 'Ausgaben' : 'Einnahmen';
-  leg.append(legItem('var(--s1)', 'Aktuell', fd(ctx.from) + ' – ' + fd(ctx.to)), legItem('var(--ctx)', 'Vergleich', ctx.cmpNone ? 'keine Daten' : fd(ctx.cf) + ' – ' + fd(ctx.ct) + (ctx.cmpPart ? ' (unvollständig)' : '')));
+  const rows = catRows(ctx), tag = state.mode === 'A' ? 'Ausgaben' : 'Einnahmen', pie = state.views.D === 'pie';
+  if (pie) leg.append(h('span', {}, h('b', { text: 'Anteile' }), h('span', { class: 't', text: fd(ctx.from) + ' – ' + fd(ctx.to) })));
+  else leg.append(legItem('var(--s1)', 'Aktuell', fd(ctx.from) + ' – ' + fd(ctx.to)), legItem('var(--ctx)', 'Vergleich', ctx.cmpNone ? 'keine Daten' : fd(ctx.cf) + ' – ' + fd(ctx.ct) + (ctx.cmpPart ? ' (unvollständig)' : '')));
   if (!rows.length) { host.append(empty('Keine ' + tag + ' im Zeitraum.')); return; }
-  const top = rows.slice().sort((a, b) => b.cur - a.cur || b.cmp - a.cmp).slice(0, 10);
-  const go = r => sheet(r.full + ' · ' + tag, b => CATS.get(b.kategorie).art === state.mode && (state.level === 'parent' ? parentOf(b.kategorie) === r.id : b.kategorie === r.id), null, ctx);
-  drawHBars(host, top, (r, el) => sheet(r.full + ' · ' + tag, b => CATS.get(b.kategorie).art === state.mode && (state.level === 'parent' ? parentOf(b.kategorie) === r.id : b.kategorie === r.id), el));
-  const { k, d } = state.sort, val = r => k === 'name' ? r.name : (r[k] == null ? -Infinity : r[k]);
-  rows.sort((a, b) => (val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : 0) * d);
-  const th = (t, key) => h('th', {}, h('button', { type: 'button', onclick: () => { state.sort = { k: key, d: state.sort.k === key ? -state.sort.d : (key === 'name' ? 1 : -1) }; renderD(LAST); }, text: t + (k === key ? (d > 0 ? ' ▲' : ' ▼') : '') }));
-  const tot = rows.reduce((s, r) => ({ cur: s.cur + r.cur, cmp: s.cmp + r.cmp }), { cur: 0, cmp: 0 });
-  tb.append(h('table', {}, h('thead', {}, h('tr', {}, th('Kategorie', 'name'), th('Aktuell', 'cur'), th('Vergleich', 'cmp'), th('Differenz', 'diff'), th('Abw. %', 'pct'))),
-    h('tbody', {}, ...rows.map(r => h('tr', { class: 'acc', tabindex: 0, onclick: e => go(r), onkeydown: e => { if (e.key === 'Enter') go(r); } }, h('td', { text: r.full }), h('td', { text: EUR2(r.cur) }), h('td', { text: EUR2(r.cmp) }), h('td', { text: sgn(r.diff, EUR2) }), h('td', { text: r.pct == null ? '–' : sgn(r.pct, v => nf1.format(v) + ' %') }))),
-      h('tr', { class: 'tot' }, h('td', { text: 'Summe' }), h('td', { text: EUR2(tot.cur) }), h('td', { text: EUR2(tot.cmp) }), h('td', { text: sgn(tot.cur - tot.cmp, EUR2) }), h('td', { text: tot.cmp ? sgn((tot.cur - tot.cmp) / tot.cmp * 100, v => nf1.format(v) + ' %') : '–' })))));
+  const onRow = (r, el) => openCat(r, tag, el);
+  if (pie) drawPie(host, rows.map(r => ({ id: r.id, label: r.name, full: r.full, value: r.cur, row: r })), { aria: 'Anteile der ' + tag + ' nach Kategorie', onItem: (it, el) => onRow(it.row, el) });
+  else drawHBars(host, rows.slice().sort((a, b) => b.cur - a.cur || b.cmp - a.cmp).slice(0, 10), onRow);
+  tb.append(catTable(rows, r => r.full, onRow, true));
 }
+
+/* ---------- Kreisdiagramm ---------- */
+function drawPie(host, items, cfg) {
+  host.replaceChildren();
+  const pos = items.filter(i => i.value > 0.004).sort((a, b) => b.value - a.value);
+  const total = pos.reduce((s, i) => s + i.value, 0);
+  if (!(total > 0)) { host.append(empty('Für ein Kreisdiagramm gibt es hier keine positiven Beträge.')); return; }
+  const top = pos.slice(0, 8), rest = pos.slice(8);
+  // Farbe folgt der Kategorie: feste Reihenfolge nach Position in der Kategorienliste, nicht nach Betrag
+  const slot = new Map(top.slice().sort((a, b) => (ORD.get(a.id) ?? 0) - (ORD.get(b.id) ?? 0)).map((it, i) => [it, i + 1]));
+  const parts = top.map(it => ({ ...it, n: slot.get(it) }));
+  if (rest.length) parts.push({ id: null, label: 'Übrige (' + rest.length + ')', full: rest.map(r => r.label).join(', '), value: rest.reduce((s, r) => s + r.value, 0), n: 9, rest: true });
+  const S = 240, cx = S / 2, cy = S / 2, R = 112, r0 = 64, tau = Math.PI * 2;
+  const pt = (rad, a) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+  const svg = sv('svg', { width: S, height: S, viewBox: `0 0 ${S} ${S}`, role: 'group', 'aria-label': cfg.aria || 'Kreisdiagramm' });
+  let a0 = -Math.PI / 2;
+  const list = h('ul', {});
+  for (const p of parts) {
+    const frac = p.value / total, a1 = a0 + frac * tau, pc = frac * 100, col = `var(--c${p.n})`;
+    let d;
+    if (frac > 0.9995) d = `M${cx},${cy - R}A${R},${R} 0 1 1 ${cx},${cy + R}A${R},${R} 0 1 1 ${cx},${cy - R}ZM${cx},${cy - r0}A${r0},${r0} 0 1 0 ${cx},${cy + r0}A${r0},${r0} 0 1 0 ${cx},${cy - r0}Z`;
+    else { const [x0, y0] = pt(R, a0), [x1, y1] = pt(R, a1), [x2, y2] = pt(r0, a1), [x3, y3] = pt(r0, a0), lg = frac > 0.5 ? 1 : 0; d = `M${x0},${y0}A${R},${R} 0 ${lg} 1 ${x1},${y1}L${x2},${y2}A${r0},${r0} 0 ${lg} 0 ${x3},${y3}Z`; }
+    const rows = [{ k: col, l: 'Betrag', v: EUR2(p.value) }, { l: 'Anteil', v: nf1.format(pc) + ' %' }];
+    const g = sv('g', { class: 'slg', tabindex: p.rest ? null : 0, role: 'img', 'aria-label': `${p.label}: ${EUR2(p.value)}, ${nf1.format(pc)} Prozent` });
+    g.append(sv('path', { class: 'sl', d, 'fill-rule': 'evenodd', style: `fill:${col}${p.rest ? ';cursor:default' : ''}` }));
+    if (pc >= 6.5) { const [lx, ly] = pt((R + r0) / 2, (a0 + a1) / 2); g.append(sv('text', { class: 'pl' + (p.n === 4 ? ' y' : ''), x: lx, y: ly + 4, 'text-anchor': 'middle', text: nf0.format(pc) + ' %' })); }
+    hookTip(g, p.full || p.label, rows);
+    if (!p.rest) { g.addEventListener('click', () => cfg.onItem(p, g)); g.addEventListener('keydown', e => { if (e.key === 'Enter') cfg.onItem(p, g); }); }
+    svg.append(g);
+    const btn = h('button', { type: 'button', title: p.full || p.label, disabled: p.rest ? 'disabled' : null, onclick: e => { if (!p.rest) cfg.onItem(p, e.currentTarget); } }, h('i', { class: 'sw', style: `background:${col}` }), h('span', { class: 'lb', text: p.label }), h('span', { class: 'am', text: EUR0(p.value) }), h('span', { class: 'pc', text: nf1.format(pc) + ' %' }));
+    list.append(h('li', {}, btn));
+    a0 = a1;
+  }
+  svg.append(sv('text', { x: cx, y: cy - 4, 'text-anchor': 'middle', text: 'Summe' }), sv('text', { class: 'v', x: cx, y: cy + 16, 'text-anchor': 'middle', style: 'font-size:15px;font-weight:600', text: EUR0(total) }));
+  host.append(h('div', { class: 'pie' }, svg, list));
+}
+
+/* ---------- Aufschlüsselung (Fenster) ---------- */
+const dg = { id: null, art: 'A', view: 'bars', from: null };
+function drill(id, from) {
+  dg.id = id; dg.art = state.mode; dg.view = state.views.D; dg.from = from && from.focus ? from : document.activeElement;
+  hideTip(); $('#dbd').hidden = false; $('#dlg').hidden = false; renderDrill(); $('#dgX').focus();
+}
+function closeDrill() { $('#dbd').hidden = true; $('#dlg').hidden = true; if (dg.from && document.contains(dg.from)) dg.from.focus(); }
+function drillItems(ctx) {
+  const cur = ctx.cur.cat, cmp = ctx.cmp.cat;
+  const kids = dg.id == null ? DATA.kategorien.filter(c => c.parent == null && c.art === dg.art) : (KIDS.get(dg.id) || []);
+  const items = kids.map(k => mkRow(k.id, k.name, fullOf(k.id), sumSub(cur, k.id), sumSub(cmp, k.id), { kids: drillable(k.id, ctx) }));
+  if (dg.id != null) { const a = cur.get(dg.id) || 0, b = cmp.get(dg.id) || 0; items.push(mkRow(dg.id, CATS.get(dg.id).name + ' (direkt gebucht)', fullOf(dg.id) + ' (direkt gebucht)', a, b, { kids: false, own: true })); }
+  return withShare(items.filter(r => Math.abs(r.cur) > 0.004 || Math.abs(r.cmp) > 0.004));
+}
+function renderDrill() {
+  const ctx = LAST, id = dg.id; if (id != null) dg.art = CATS.get(id).art;
+  const tag = dg.art === 'A' ? 'Ausgaben' : 'Einnahmen', rootName = 'Alle ' + tag, items = drillItems(ctx);
+  $('#dgT').textContent = id == null ? rootName : fullOf(id);
+  const path = []; for (let c = id, n = 0; c != null && n++ < 50; c = CATS.get(c).parent) path.unshift(c);
+  const cr = $('#dgC'); cr.replaceChildren();
+  const crumb = (label, to, last) => last ? h('span', { class: 'cur', text: label }) : h('button', { type: 'button', text: label, onclick: () => { dg.id = to; renderDrill(); } });
+  cr.append(crumb(rootName, null, id == null));
+  path.forEach((p, i) => cr.append(h('i', { text: '›' }), crumb(CATS.get(p).name, p, i === path.length - 1)));
+  segSync($('#dgSeg'), dg.view);
+  $('#dgHint').textContent = fd(ctx.from) + ' – ' + fd(ctx.to) + ' · Vergleich ' + (ctx.cmpNone ? 'ohne Daten' : fd(ctx.cf) + ' – ' + fd(ctx.ct));
+  const leg = $('#dgLeg'), host = $('#dgChart'), tb = $('#dgTbl'); leg.replaceChildren(); host.replaceChildren(); tb.replaceChildren();
+  const onItem = (r, el) => { if (r.kids) { dg.id = r.id; renderDrill(); } else sheet(r.full + ' · ' + tag, r.own ? (b => b.kategorie === r.id) : (b => inSub(r.id, b.kategorie)), el); };
+  if (dg.view === 'pie') leg.append(h('span', {}, h('b', { text: 'Anteile' }), h('span', { class: 't', text: fd(ctx.from) + ' – ' + fd(ctx.to) })));
+  else leg.append(legItem('var(--s1)', 'Aktuell', fd(ctx.from) + ' – ' + fd(ctx.to)), legItem('var(--ctx)', 'Vergleich', ctx.cmpNone ? 'keine Daten' : fd(ctx.cf) + ' – ' + fd(ctx.ct)));
+  if (!items.length) host.append(empty('Keine Beträge in dieser Ebene.'));
+  else {
+    if (dg.view === 'pie') drawPie(host, items.map(r => ({ id: r.id, label: r.name, full: r.full, value: r.cur, row: r })), { aria: 'Anteile in ' + (id == null ? rootName : fullOf(id)), onItem: (it, el) => onItem(it.row, el) });
+    else drawHBars(host, items.slice().sort((a, b) => b.cur - a.cur || b.cmp - a.cmp), onItem);
+    tb.append(catTable(items, r => r.name, onItem, false));
+  }
+  $('#dgSum').textContent = 'Summe ' + EUR2(items.reduce((s, r) => s + r.cur, 0));
+  $('#dgSheet').onclick = e => sheet((id == null ? rootName : fullOf(id)) + ' · ' + tag, id == null ? (b => CATS.get(b.kategorie).art === dg.art) : (b => inSub(id, b.kategorie)), e.currentTarget);
+}
+$('#dgX').addEventListener('click', closeDrill); $('#dbd').addEventListener('click', closeDrill);
+$('#dgSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { dg.view = b.dataset.v; renderDrill(); } });
 
 /* ---------- E: Monatsübersicht ---------- */
 function renderE(ctx) {
@@ -436,19 +560,24 @@ function renderE(ctx) {
   for (const b of bookings(ctx.from, ctx.to)) { const c = CATS.get(b.kategorie), v = c.art === 'E' ? b.betrag : -b.betrag; let r = mat.get(b.kategorie); if (!r) { r = new Map(); mat.set(b.kategorie, r); } r.set(b.datum.slice(0, 7), (r.get(b.datum.slice(0, 7)) || 0) + v); }
   const M = ctx.months, nM = M.length;
   const vec = ids => M.map(m => ids.reduce((s, id) => s + (mat.get(id)?.get(m) || 0), 0));
-  const cell = (v, dat) => { if (Math.abs(v) < 0.5) return h('td', { class: 'muted', text: '–' }); return h('td', {}, dat ? h('button', { class: 'cell', type: 'button', 'data-c': dat.c ?? '', 'data-m': dat.m, 'data-a': dat.a ?? '', text: N0(v) }) : N0(v)); };
+  const cell = (v, dat) => { if (Math.abs(v) < 0.5) return h('td', { class: 'muted', text: '–' }); return h('td', {}, dat ? h('button', { class: 'cell', type: 'button', 'data-c': dat.c ?? '', 'data-m': dat.m, 'data-a': dat.a ?? '', 'data-o': dat.o ?? '', text: N0(v) }) : N0(v)); };
   const line = (label, ids, cls, dat) => { const vs = vec(ids), tot = vs.reduce((a, b) => a + b, 0); return h('tr', { class: cls || '' }, label, ...vs.map((v, i) => cell(v, dat && { ...dat, m: M[i] })), cell(tot, dat && { ...dat, m: 'all' }), h('td', { text: N0(tot / nM) })); };
+  const memo = new Map(), hasData = id => { let r = memo.get(id); if (r === undefined) { r = [...SUB.get(id)].some(x => mat.has(x)); memo.set(id, r); } return r; };
   const rows = [], totals = {};
   for (const art of ['E', 'A']) {
     rows.push(h('tr', { class: 'grp' }, h('td', { colspan: nM + 3, text: art === 'E' ? 'Einnahmen' : 'Ausgaben' })));
-    const allIds = [];
-    for (const p of DATA.kategorien.filter(c => c.parent == null && c.art === art)) {
-      const kids = KIDS.get(p.id) || [], ids = kids.length ? kids.map(k => k.id) : [p.id];
-      if (!ids.some(id => mat.has(id))) continue; allIds.push(...ids);
-      const open = state.open.has(p.id), tg = kids.length ? h('button', { class: 'tg', type: 'button', 'data-t': p.id, 'aria-expanded': String(open), 'aria-label': p.name + (open ? ' zuklappen' : ' aufklappen'), text: open ? '▾' : '▸' }) : h('span', { style: 'display:inline-block;width:20px' });
-      rows.push(line(h('td', {}, tg, p.name), ids, '', { c: p.id }));
-      if (open) for (const k of kids) if (mat.has(k.id)) rows.push(line(h('td', { text: k.name }), [k.id], 'sub1', { c: k.id }));
-    }
+    const emit = (node, depth) => {
+      if (!hasData(node.id)) return;
+      const kids = (KIDS.get(node.id) || []).filter(k => hasData(k.id)), open = state.open.has(node.id);
+      const tg = kids.length ? h('button', { class: 'tg', type: 'button', 'data-t': node.id, 'aria-expanded': String(open), 'aria-label': node.name + (open ? ' zuklappen' : ' aufklappen'), text: open ? '▾' : '▸' }) : h('span', { style: 'display:inline-block;width:20px' });
+      rows.push(line(h('td', { style: `padding-left:${8 + depth * 18}px` }, tg, node.name), [...SUB.get(node.id)], depth ? 'sub' : '', { c: node.id }));
+      if (open && kids.length) {
+        if (mat.has(node.id)) rows.push(line(h('td', { style: `padding-left:${8 + (depth + 1) * 18 + 20}px`, text: 'direkt gebucht' }), [node.id], 'sub', { c: node.id, o: 1 }));
+        kids.forEach(k => emit(k, depth + 1));
+      }
+    };
+    DATA.kategorien.filter(c => c.parent == null && c.art === art).forEach(p => emit(p, 0));
+    const allIds = DATA.kategorien.filter(c => c.art === art && mat.has(c.id)).map(c => c.id);
     rows.push(line(h('td', { text: 'Summe ' + (art === 'E' ? 'Einnahmen' : 'Ausgaben') }), allIds, 'tot', { a: art })); totals[art] = vec(allIds);
   }
   const ue = totals.E.map((v, i) => v - totals.A[i]), ut = ue.reduce((a, b) => a + b, 0);
@@ -457,14 +586,47 @@ function renderE(ctx) {
 }
 $('#bodyE').addEventListener('click', e => {
   const t = e.target.closest('button.tg'), c = e.target.closest('button.cell');
-  if (t) { const id = +t.dataset.t; state.open.has(id) ? state.open.delete(id) : state.open.add(id); renderE(LAST); return; }
+  if (t) { const id = +t.dataset.t; state.open.has(id) ? state.open.delete(id) : state.open.add(id); renderE(LAST); persist(); return; }
   if (!c) return;
-  const m = c.dataset.m, cid = c.dataset.c ? +c.dataset.c : null, art = c.dataset.a || null;
+  const m = c.dataset.m, cid = c.dataset.c ? +c.dataset.c : null, art = c.dataset.a || null, own = c.dataset.o === '1';
   const inM = b => m === 'all' || b.datum.startsWith(m);
-  const name = cid != null ? CATS.get(cid).name : (art === 'E' ? 'Einnahmen' : 'Ausgaben');
-  sheet(`${name} · ${m === 'all' ? fd(LAST.from) + ' – ' + fd(LAST.to) : mLong(m)}`, b => inM(b) && (cid != null ? (parentOf(b.kategorie) === cid || b.kategorie === cid) : CATS.get(b.kategorie).art === art), c);
+  const name = cid != null ? CATS.get(cid).name + (own ? ' (direkt gebucht)' : '') : (art === 'E' ? 'Einnahmen' : 'Ausgaben');
+  sheet(`${name} · ${m === 'all' ? fd(LAST.from) + ' – ' + fd(LAST.to) : mLong(m)}`, b => inM(b) && (cid != null ? (own ? b.kategorie === cid : inSub(cid, b.kategorie)) : CATS.get(b.kategorie).art === art), c);
 });
-$('#btnExpand').addEventListener('click', () => { const parents = DATA.kategorien.filter(c => KIDS.has(c.id)).map(c => c.id); const all = parents.every(id => state.open.has(id)); parents.forEach(id => all ? state.open.delete(id) : state.open.add(id)); $('#btnExpand').textContent = all ? 'Alle aufklappen' : 'Alle zuklappen'; renderE(LAST); });
+$('#btnExpand').addEventListener('click', () => { const parents = DATA.kategorien.filter(c => KIDS.has(c.id)).map(c => c.id); const all = parents.every(id => state.open.has(id)); parents.forEach(id => all ? state.open.delete(id) : state.open.add(id)); $('#btnExpand').textContent = all ? 'Alle aufklappen' : 'Alle zuklappen'; renderE(LAST); persist(); });
+
+/* ---------- Einstellungen merken ---------- */
+// Im Plugin speichert Jameica den Zustand (cockpitSave); im normalen Browser dient localStorage als Rückfall.
+const SKEY = 'hibiscus.cockpit.state.v1';
+let saveTimer = null;
+function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      const o = { v: 1, preset: state.preset, from: state.preset === 'custom' ? state.from : null, to: state.preset === 'custom' ? state.to : null, cmp: state.cmp, level: state.level, mode: state.mode, views: state.views, sort: state.sort,
+        accOff: ACCS.filter(a => !state.acc.has(a.id)).map(a => a.id), catOff: DATA.kategorien.filter(c => !state.cat.has(c.id)).map(c => c.id), open: [...state.open] };
+      const txt = JSON.stringify(o);
+      if (typeof window.cockpitSave === 'function') window.cockpitSave(txt);
+      else { try { localStorage.setItem(SKEY, txt); } catch (e) { /* nicht verfügbar */ } }
+    } catch (e) { /* Speichern ist nur eine Annehmlichkeit */ }
+  }, 250);
+}
+function restore() {
+  let sv = window.COCKPIT_STATE;
+  if (!sv || typeof sv !== 'object') { try { sv = JSON.parse(localStorage.getItem(SKEY)); } catch (e) { sv = null; } }
+  if (!sv || typeof sv !== 'object' || sv.v !== 1) return;
+  const isD = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x), ids = a => Array.isArray(a) ? a.filter(x => Number.isInteger(x)) : [];
+  if (PRESETS.some(p => p[0] === sv.preset)) state.preset = sv.preset;
+  if (state.preset === 'custom') { if (isD(sv.from) && isD(sv.to) && sv.from <= sv.to) { state.from = sv.from; state.to = sv.to; } else state.preset = 'l12'; }
+  if (sv.cmp === 'prev' || sv.cmp === 'year') state.cmp = sv.cmp;
+  if (sv.level === 'parent' || sv.level === 'child') state.level = sv.level;
+  if (sv.mode === 'A' || sv.mode === 'E') state.mode = sv.mode;
+  if (sv.views) { if (sv.views.A === 'chart' || sv.views.A === 'table') state.views.A = sv.views.A; if (sv.views.C === 'chart' || sv.views.C === 'table') state.views.C = sv.views.C; if (sv.views.D === 'bars' || sv.views.D === 'pie') state.views.D = sv.views.D; }
+  if (sv.sort && ['name', 'cur', 'share', 'cmp', 'diff', 'pct'].includes(sv.sort.k) && (sv.sort.d === 1 || sv.sort.d === -1)) state.sort = { k: sv.sort.k, d: sv.sort.d };
+  ids(sv.accOff).forEach(id => state.acc.delete(id));
+  ids(sv.catOff).forEach(id => state.cat.delete(id));
+  ids(sv.open).filter(id => KIDS.has(id)).forEach(id => state.open.add(id));
+}
 
 /* ---------- Buchungsliste (Seitenblatt) ---------- */
 let lastFocus = null;
@@ -479,10 +641,10 @@ function sheet(title, pred, from) {
 }
 function closeSheet() { $('#sbd').hidden = true; $('#sheet').hidden = true; if (lastFocus && document.contains(lastFocus)) lastFocus.focus(); }
 $('#shX').addEventListener('click', closeSheet); $('#sbd').addEventListener('click', closeSheet);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); document.querySelectorAll('details.dd[open]').forEach(d => d.open = false); hideTip(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); else if (!$('#dlg').hidden) closeDrill(); document.querySelectorAll('details.dd[open]').forEach(d => d.open = false); hideTip(); } });
 
 /* ---------- Filter ---------- */
-const allAcc = () => new Set(ACCS.map(a => a.id)), allCat = () => new Set(DATA.kategorien.filter(c => !KIDS.has(c.id)).map(c => c.id));
+const allAcc = () => new Set(ACCS.map(a => a.id)), allCat = () => new Set(DATA.kategorien.map(c => c.id));
 function toggleAcc(id) { state.acc.has(id) ? state.acc.delete(id) : state.acc.add(id); syncFilters(); render(); }
 function buildPanels() {
   const ap = $('#accPanel'); ap.replaceChildren(h('div', { class: 'pl' }, h('button', { class: 'btn', type: 'button', text: 'Alle', onclick: () => { state.acc = allAcc(); syncFilters(); render(); } }), h('button', { class: 'btn', type: 'button', text: 'Keine', onclick: () => { state.acc = new Set(); syncFilters(); render(); } })));
@@ -491,17 +653,17 @@ function buildPanels() {
   for (const art of ['E', 'A']) {
     cp.append(h('fieldset', {}, h('legend', { text: art === 'E' ? 'Einnahmen' : 'Ausgaben' })));
     const fs = cp.lastChild;
-    for (const p of DATA.kategorien.filter(c => c.parent == null && c.art === art)) {
-      const kids = KIDS.get(p.id) || [], ids = kids.length ? kids.map(k => k.id) : [p.id];
-      fs.append(h('label', { class: 'chk par' }, h('input', { type: 'checkbox', 'data-p': p.id, onchange: e => { ids.forEach(id => e.target.checked ? state.cat.add(id) : state.cat.delete(id)); syncFilters(); render(); } }), p.name));
-      for (const k of kids) fs.append(h('label', { class: 'chk sub' }, h('input', { type: 'checkbox', 'data-c': k.id, onchange: e => { e.target.checked ? state.cat.add(k.id) : state.cat.delete(k.id); syncFilters(); render(); } }), k.name));
-    }
+    const rec = (node, depth) => {
+      const kids = KIDS.get(node.id) || [];
+      fs.append(h('label', { class: 'chk' + (kids.length ? ' par' : ''), style: `padding-left:${2 + depth * 18}px` }, h('input', { type: 'checkbox', 'data-c': node.id, onchange: e => { SUB.get(node.id).forEach(id => e.target.checked ? state.cat.add(id) : state.cat.delete(id)); syncFilters(); render(); } }), node.name));
+      kids.forEach(k => rec(k, depth + 1));
+    };
+    DATA.kategorien.filter(c => c.parent == null && c.art === art).forEach(p => rec(p, 0));
   }
 }
 function syncFilters() {
   document.querySelectorAll('#accPanel input[data-a]').forEach(i => i.checked = state.acc.has(+i.dataset.a));
-  document.querySelectorAll('#catPanel input[data-c]').forEach(i => i.checked = state.cat.has(+i.dataset.c));
-  document.querySelectorAll('#catPanel input[data-p]').forEach(i => { const p = +i.dataset.p, kids = (KIDS.get(p) || [{ id: p }]).map(k => k.id), n = kids.filter(id => state.cat.has(id)).length; i.checked = n === kids.length; i.indeterminate = n > 0 && n < kids.length; });
+  document.querySelectorAll('#catPanel input[data-c]').forEach(i => { const ids = [...SUB.get(+i.dataset.c)], n = ids.filter(id => state.cat.has(id)).length; i.checked = n === ids.length; i.indeterminate = n > 0 && n < ids.length; });
   const na = state.acc.size, nc = state.cat.size, ta = ACCS.length, tc = allCat().size;
   $('#accSum').textContent = na === ta ? 'Alle' : na === 0 ? 'Keine' : `${na} von ${ta}`;
   $('#catSum').textContent = nc === tc ? 'Alle' : nc === 0 ? 'Keine' : `${nc} von ${tc}`;
@@ -515,11 +677,12 @@ function syncRange(ctx) {
 /* ---------- Ablauf ---------- */
 function render() {
   const ctx = compute(); LAST = ctx; syncRange(ctx);
-  segSync($('[data-card=A]'), state.views.A); segSync($('[data-card=C]'), state.views.C); segSync($('#segMode'), state.mode); segSync($('#segLevel'), state.level);
+  segSync($('[data-card=A]'), state.views.A); segSync($('[data-card=C]'), state.views.C); segSync($('[data-card=D]'), state.views.D); segSync($('#segMode'), state.mode); segSync($('#segLevel'), state.level);
   renderKPIs(ctx); renderA(ctx); renderB(ctx); renderC(ctx); renderD(ctx); renderE(ctx);
+  persist();
 }
 function wire() {
-  const sel = $('#fPreset'); PRESETS.forEach(([v, t]) => sel.append(h('option', { value: v, text: t }))); sel.value = state.preset;
+  const sel = $('#fPreset'); PRESETS.forEach(([v, t]) => sel.append(h('option', { value: v, text: t }))); sel.value = state.preset; $('#fCmp').value = state.cmp;
   sel.addEventListener('change', () => { if (sel.value === 'custom') { const [f, t] = curRange(); state.from = f; state.to = t; } state.preset = sel.value; render(); });
   $('#fFrom').addEventListener('change', e => { if (e.target.value) { state.from = e.target.value; state.preset = 'custom'; sel.value = 'custom'; render(); } });
   $('#fTo').addEventListener('change', e => { if (e.target.value) { state.to = e.target.value; state.preset = 'custom'; sel.value = 'custom'; render(); } });
@@ -533,12 +696,17 @@ function wire() {
   ['#bodyA', '#bodyC', '#bodyD'].forEach(s => ro.observe($(s)));
 }
 function init(d) {
-  DATA = d; B = d.buchungen.slice().sort((a, b) => a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : a.id - b.id);
-  d.kategorien.forEach(c => { CATS.set(c.id, c); if (c.parent != null) { if (!KIDS.has(c.parent)) KIDS.set(c.parent, []); KIDS.get(c.parent).push(c); } });
+  DATA = d;
+  d.kategorien.forEach((c, i) => { CATS.set(c.id, c); ORD.set(c.id, i); });
+  d.kategorien.forEach(c => { if (c.parent != null && CATS.has(c.parent)) { if (!KIDS.has(c.parent)) KIDS.set(c.parent, []); KIDS.get(c.parent).push(c); } else c.parent = null; });
+  const addSub = id => { if (SUB.has(id)) return SUB.get(id); const st = new Set([id]); SUB.set(id, st); for (const k of KIDS.get(id) || []) for (const x of addSub(k.id)) st.add(x); return st; };
+  d.kategorien.forEach(c => addSub(c.id));
+  B = d.buchungen.filter(b => b.umbuchung || CATS.has(b.kategorie)).sort((a, b) => a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : a.id - b.id);
   ACCS = d.konten.slice().sort((a, b) => TYPORDER.indexOf(a.typ) - TYPORDER.indexOf(b.typ) || a.id - b.id);
   for (const s of d.salden) { if (!SAL.has(s.konto)) SAL.set(s.konto, []); SAL.get(s.konto).push({ d: s.datum, w: s.wert }); }
   SAL.forEach(a => a.sort((x, y) => x.d < y.d ? -1 : 1));
   state.acc = allAcc(); state.cat = allCat();
+  restore();
   $('#stand').textContent = fd(d.meta.stand);
   if (d.meta.quelle === 'live') {
     document.title = 'Auswertungs-Cockpit';

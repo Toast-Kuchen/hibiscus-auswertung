@@ -4,6 +4,7 @@ import java.io.File;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.browser.Browser;
+import org.eclipse.swt.browser.BrowserFunction;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.program.Program;
@@ -15,8 +16,11 @@ import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.parts.Button;
 import de.willuhn.jameica.gui.parts.ButtonArea;
+import de.willuhn.jameica.system.Application;
+import de.willuhn.jameica.system.Settings;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
+import hibiscus.auswertung.AuswertungPlugin;
 import hibiscus.auswertung.daten.CockpitDaten;
 
 /**
@@ -28,6 +32,13 @@ import hibiscus.auswertung.daten.CockpitDaten;
  */
 public class CockpitView extends AbstractView
 {
+  private final static String SETTING_STATE = "cockpit.state";
+
+  private static Settings settings()
+  {
+    return Application.getPluginLoader().getPlugin(AuswertungPlugin.class).getResources().getSettings();
+  }
+
   /**
    * @see de.willuhn.jameica.gui.AbstractView#bind()
    */
@@ -63,7 +74,7 @@ public class CockpitView extends AbstractView
         }
         try
         {
-          page = CockpitPage.write(json);
+          page = CockpitPage.write(json, settings().getString(SETTING_STATE, null));
         }
         catch (Throwable e)
         {
@@ -114,6 +125,27 @@ public class CockpitView extends AbstractView
     {
       Browser browser = new Browser(parent, SWT.NONE);
       browser.setLayoutData(new GridData(GridData.FILL_BOTH));
+      // Die Seite meldet ihre Filter-Einstellungen hierher; Jameica merkt sie sich bis zum naechsten Oeffnen.
+      new BrowserFunction(browser, "cockpitSave")
+      {
+        public Object function(Object[] args)
+        {
+          try
+          {
+            if (args != null && args.length > 0 && args[0] instanceof String)
+            {
+              String v = (String) args[0];
+              if (v.length() < 200000 && v.trim().startsWith("{"))
+                settings().setAttribute(SETTING_STATE, v);
+            }
+          }
+          catch (Throwable t)
+          {
+            Logger.warn("unable to save cockpit state: " + t.getMessage());
+          }
+          return null;
+        }
+      };
       browser.setUrl(url);
       embedded = true;
     }

@@ -20,6 +20,6 @@
   </classfinder>
 
   <navigation>
-    <item id="hibiscus.auswertung.navi" name="Cockpit" action="hibiscus.auswertung.gui.CockpitOpen" />
+    <item id="hibiscus.auswertung.navi" name="Cockpit" icon-close="hibiscus-cockpit.png" action="hibiscus.auswertung.gui.CockpitOpen" />
   </navigation>
 </plugin>
