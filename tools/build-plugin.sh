@@ -56,13 +56,31 @@ else
   echo "== Kein Signierschluessel angegeben: ZIP bleibt unsigniert"
 fi
 
+# Weitere Plugins, die in demselben Repository erscheinen sollen (Datei tools/weitere-plugins.txt):
+# je Zeile "Anzeigename|Plugin-URL" (optional "|Zertifikat-URL"). Die Plugins selbst liegen weiter auf
+# ihren eigenen Seiten und werden dort gebaut; hier steht nur der Verweis.
+EXTRA_GROUPS=""
+EXTRA_LIST=""
+if [ -f "$ROOT/tools/weitere-plugins.txt" ]; then
+  while IFS='|' read -r gname gurl gcert; do
+    case "${gname:-}" in ""|\#*) continue;; esac
+    [ -n "${gurl:-}" ] || continue
+    gattr=""; [ -n "${gcert:-}" ] && gattr=" certificate=\"$gcert\""
+    EXTRA_GROUPS="$EXTRA_GROUPS  <plugins name=\"$gname\"$gattr>
+    <plugin url=\"$gurl\"/>
+  </plugins>
+"
+    EXTRA_LIST="$EXTRA_LIST<li>$gname</li>"
+  done < "$ROOT/tools/weitere-plugins.txt"
+fi
+
 cat > "$OUT/repository.xml" <<XML
 <?xml version="1.0" encoding="ISO-8859-1"?>
-<repository name="Hibiscus-Auswertung">
+<repository name="Hibiscus-Erweiterungen">
   <plugins name="Hibiscus-Auswertung"$CERT_ATTR>
     <plugin url="$BASE_URL/$NAME"/>
   </plugins>
-</repository>
+$EXTRA_GROUPS</repository>
 XML
 
 cat > "$OUT/index.html" <<HTML
@@ -72,6 +90,7 @@ cat > "$OUT/index.html" <<HTML
 <h1>Hibiscus-Auswertung</h1>
 <p>Plugin f&uuml;r Hibiscus (Jameica). Version $VERSION.</p>
 <p>Repository-URL f&uuml;r Jameica: <code>$BASE_URL</code></p>
+<p>Weitere Plugins in diesem Repository:</p><ul>$EXTRA_LIST</ul>
 <p>Quellcode: <a href="https://github.com/Toast-Kuchen/hibiscus-auswertung">github.com/Toast-Kuchen/hibiscus-auswertung</a></p>
 </body></html>
 HTML

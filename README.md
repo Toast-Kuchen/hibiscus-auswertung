@@ -50,7 +50,7 @@ Im Plugin-Fenster "Repositories bearbeiten…" → "Neues Repository hinzufügen
 https://toast-kuchen.github.io/hibiscus-auswertung
 ```
 
-Danach erscheint das Plugin unter "Verfügbare Plugins".
+Danach erscheint das Plugin unter "Verfügbare Plugins". Dasselbe Repository enthält auch das Schwester-Plugin **Hibiscus-Depot** (Eintrag in `tools/weitere-plugins.txt`; gebaut und veröffentlicht wird es weiter aus dem Repository hibiscus-depot). Wer beide will, braucht nur diese eine Adresse.
 
 ## Updates
 

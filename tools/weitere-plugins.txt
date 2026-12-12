@@ -1,0 +1,4 @@
+# Weitere Plugins im selben Jameica-Repository, eine Zeile je Gruppe:
+#   Anzeigename|Plugin-URL|Zertifikat-URL (optional, nur wenn das Plugin signiert ist)
+# Die Plugin-URL ist der Ordner mit der plugin.xml auf der Seite des jeweiligen Repositories.
+Hibiscus-Depot|https://toast-kuchen.github.io/hibiscus-depot/hibiscus.depot
