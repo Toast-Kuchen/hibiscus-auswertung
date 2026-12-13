@@ -2,7 +2,13 @@ package hibiscus.auswertung.daten;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.rmi.RemoteException;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
@@ -15,6 +21,7 @@ import java.util.Map;
 
 import de.willuhn.datasource.GenericObjectNode;
 import de.willuhn.datasource.rmi.DBIterator;
+import de.willuhn.datasource.rmi.ResultSetExtractor;
 import de.willuhn.jameica.hbci.Settings;
 import de.willuhn.jameica.hbci.rmi.Konto;
 import de.willuhn.jameica.hbci.rmi.KontoType;
@@ -28,7 +35,9 @@ import de.willuhn.logging.Logger;
  * erzeugt daraus die JSON-Daten fuer das Cockpit.
  *
  * Regeln:
- * - Depotkonten (Wertpapier- und Fondsdepots) werden ausgelassen, ebenso vom Depot-Viewer erzeugte Umsaetze.
+ * - Depotkonten (Wertpapier- und Fondsdepots) von Hibiscus werden ausgelassen, ebenso vom Depot-Viewer erzeugte Umsaetze.
+ * - Die Depotstaende des Depot-Plugins (Tabellen hibdepot_*) kommen als Pseudo-Konten vom Typ WERTPAPIERDEPOT hinzu,
+ *   nur mit Salden (Vermoegensentwicklung), ohne Buchungen. Zwischen zwei Staenden wird linear interpoliert.
  * - Die Kategorie eines Umsatzes ist die, die Hibiscus selbst anzeigt (feste Zuordnung oder Suchmuster).
  * - Kategorien, die in Hibiscus von Auswertungen ausgeschlossen sind, zaehlen als Umbuchung.
  * - Umsaetze ohne Kategorie erscheinen in den Pseudo-Kategorien "Nicht zugeordnet".
@@ -69,6 +78,8 @@ public class CockpitDaten
     String bank;
     double aktuell;
     List<Buchung> buchungen = new ArrayList<Buchung>();
+    /** Nur bei Depots des Depot-Plugins: die Wertreihe je Tag (sonst null). */
+    DepotReihe.Ergebnis reihe;
   }
 
   /**
@@ -214,6 +225,12 @@ public class CockpitDaten
       }
       konten.add(c);
     }
+    int anzKonten = konten.size();
+
+    ////////////////////////////////////////////////////////////////////////
+    // Depots des Depot-Plugins: nur Staende (Salden), keine Buchungen
+    List<String> depotHinweise = new ArrayList<String>();
+    int anzDepots = depotsEinlesen(konten, depotHinweise);
 
     ////////////////////////////////////////////////////////////////////////
     // Art (Einnahme/Ausgabe) der Kategorien: Unterkategorien erben von der obersten Ebene,
@@ -247,12 +264,13 @@ public class CockpitDaten
     Date erste = null;
     for (Kto c : konten)
     {
+      Date d = null;
       if (c.buchungen.size() > 0)
-      {
-        Date d = c.buchungen.get(0).datum;
-        if (erste == null || d.before(erste))
-          erste = d;
-      }
+        d = c.buchungen.get(0).datum;
+      else if (c.reihe != null)
+        d = java.sql.Date.valueOf(c.reihe.getErster());
+      if (d != null && (erste == null || d.before(erste)))
+        erste = d;
     }
     Calendar startCal = new GregorianCalendar();
     startCal.setTime(erste != null ? erste : heute);
@@ -269,9 +287,11 @@ public class CockpitDaten
     sb.append(",\"waehrung\":\"EUR\",\"quelle\":\"live\",\"diagnose\":[");
 
     diag.add("Die Zahlen stammen aus der Hibiscus-Datenbank dieser Jameica-Umgebung und werden nur gelesen, nichts wird ver\u00e4ndert.");
-    diag.add(konten.size() + " Konten und " + anzUmsaetze + " Ums\u00e4tze \u00fcbernommen.");
+    diag.add(anzKonten + " Konten und " + anzUmsaetze + " Ums\u00e4tze \u00fcbernommen.");
     if (depots.size() > 0)
-      diag.add("Depotkonten ausgelassen: " + join(depots) + ".");
+      diag.add("Depotkonten von Hibiscus ausgelassen (sie haben keine Ums\u00e4tze; ihre Werte kommen, wenn vorhanden, aus dem Depot-Plugin): " + join(depots) + ".");
+    for (String h : depotHinweise)
+      diag.add(h);
     if (anzDepotViewer > 0)
       diag.add(anzDepotViewer + " vom Depot-Viewer erzeugte Ums\u00e4tze wurden ignoriert (sonst w\u00e4ren sie doppelt gez\u00e4hlt).");
     diag.add(anzUmbuchung + " Ums\u00e4tze sind Umbuchungen (Kategorien mit \"von Auswertungen ausschlie\u00dfen\") und z\u00e4hlen weder als Einnahme noch als Ausgabe.");
@@ -330,6 +350,13 @@ public class CockpitDaten
     first = true;
     for (Kto c : konten)
     {
+      if (c.reihe != null)
+      {
+        // Depot: je Tag ein Wert (Staende und Interpolation), beginnend mit 0 am Tag vor dem ersten Stand
+        for (int i = 0; i < c.reihe.getTage().size(); i++)
+          first = salden(sb, first, c.id, c.reihe.getTage().get(i).toString(), c.reihe.getWerte().get(i).doubleValue());
+        continue;
+      }
       List<Buchung> bl = c.buchungen;
       int n = bl.size();
       double[] nach = new double[n];
@@ -394,8 +421,100 @@ public class CockpitDaten
     }
     sb.append("]}");
 
-    Logger.info("cockpit data built: " + konten.size() + " accounts, " + anzUmsaetze + " bookings, " + (System.currentTimeMillis() - t0) + " ms");
+    Logger.info("cockpit data built: " + anzKonten + " accounts, " + anzDepots + " depots, " + anzUmsaetze + " bookings, " + (System.currentTimeMillis() - t0) + " ms");
     return sb.toString();
+  }
+
+  /**
+   * Liest die Depotstaende des Depot-Plugins und haengt je Depot ein Pseudo-Konto an. Fehlt das Plugin oder hat es noch
+   * keine Staende, bleibt alles wie es war.
+   * @param konten die Kontenliste, bekommt die Depots am Ende.
+   * @param hinweise bekommt die Zeilen fuer "Hinweise zu den Daten".
+   * @return die Zahl der angehaengten Depots.
+   */
+  private static int depotsEinlesen(List<Kto> konten, List<String> hinweise)
+  {
+    List<DepotLeser.Depot> liste;
+    try
+    {
+      liste = DepotLeser.lese(new DepotLeser.Abfrage()
+      {
+        @SuppressWarnings("unchecked")
+        public List<Object[]> zeilen(String sql) throws Exception
+        {
+          return (List<Object[]>) Settings.getDBService().execute(sql, new Object[0], new ResultSetExtractor()
+          {
+            public Object extract(ResultSet rs) throws RemoteException, SQLException
+            {
+              List<Object[]> rows = new ArrayList<Object[]>();
+              ResultSetMetaData md = rs.getMetaData();
+              int cols = md.getColumnCount();
+              while (rs.next())
+              {
+                Object[] row = new Object[cols];
+                for (int i = 0; i < cols; ++i)
+                  row[i] = rs.getObject(i + 1);
+                rows.add(row);
+              }
+              return rows;
+            }
+          });
+        }
+      });
+    }
+    catch (Exception e)
+    {
+      Logger.info("cockpit: no depot data read (" + e.getMessage() + ")");
+      hinweise.add("Depotwerte: Das Depot-Plugin hat keine gespeicherten St\u00e4nde geliefert (nicht installiert oder noch nichts abgerufen). Depots fehlen deshalb in der Verm\u00f6gensentwicklung.");
+      return 0;
+    }
+    if (liste.size() == 0)
+    {
+      hinweise.add("Depotwerte: Das Depot-Plugin hat noch keine gespeicherten St\u00e4nde. Depots fehlen deshalb in der Verm\u00f6gensentwicklung.");
+      return 0;
+    }
+
+    SimpleDateFormat anzeige = new SimpleDateFormat("dd.MM.yyyy");
+    LocalDate heute = LocalDate.now();
+    int angehaengt = 0;
+    for (DepotLeser.Depot d : liste)
+    {
+      if (d.getAnzahlFremdeWaehrung() > 0)
+        hinweise.add("Depot " + d.getName() + ": " + d.getAnzahlFremdeWaehrung() + " Stand/St\u00e4nde in " + d.getFremdeWaehrung() + " ausgelassen (nicht in Euro, nicht umgerechnet).");
+      DepotReihe.Ergebnis r = DepotReihe.berechne(d.getStaende(), heute);
+      if (r == null)
+        continue;
+
+      Kto c = new Kto();
+      // eigene Nummernbereiche, damit keine Nummer eines Hibiscus-Kontos getroffen wird
+      c.id = d.getNummer() >= 0 ? 1000000 + d.getNummer() : 1500000 - d.getNummer();
+      c.name = d.getName();
+      c.typ = "WERTPAPIERDEPOT";
+      c.bank = d.getBank();
+      c.aktuell = r.getLetzterWert();
+      c.reihe = r;
+      konten.add(c);
+      angehaengt++;
+
+      String text = "Depot " + d.getName() + ": " + r.getAnzahlStaende() + " gespeicherte St\u00e4nde vom "
+          + anzeige.format(java.sql.Date.valueOf(r.getErster())) + " bis " + anzeige.format(java.sql.Date.valueOf(r.getLetzter()));
+      if (r.getTageInterpoliert() > 0)
+        text += "; " + r.getTageInterpoliert() + " Tage dazwischen linear berechnet";
+      if (r.getAnzahlRechnerisch() > 0)
+        text += "; " + r.getAnzahlRechnerisch() + " St\u00e4nde sind r\u00fcckgerechnet (Nachtrag)";
+      text += ". Vor dem ersten Stand ist der Depotwert nicht enthalten.";
+      hinweise.add(text);
+
+      long alter = ChronoUnit.DAYS.between(r.getLetzter(), heute);
+      if (alter > 7)
+        hinweise.add("Achtung: Der letzte Stand von Depot " + d.getName() + " ist vom " + anzeige.format(java.sql.Date.valueOf(r.getLetzter()))
+            + " (vor " + alter + " Tagen). Bis heute ist dieser Wert unver\u00e4ndert fortgeschrieben.");
+      else if (alter > 0)
+        hinweise.add("Depot " + d.getName() + ": letzter Stand vom " + anzeige.format(java.sql.Date.valueOf(r.getLetzter())) + ", bis heute unver\u00e4ndert fortgeschrieben.");
+    }
+    if (angehaengt > 0)
+      hinweise.add("Depotwerte stehen nur in der Verm\u00f6gensentwicklung und der Kontoauswahl. Es sind keine Buchungen, deshalb ver\u00e4ndern sie Einnahmen und Ausgaben nicht.");
+    return angehaengt;
   }
 
   private static boolean salden(StringBuilder sb, boolean first, int konto, String datum, double wert)

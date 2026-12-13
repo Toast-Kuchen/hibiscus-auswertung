@@ -6,11 +6,12 @@ Ziel: Quicken-ähnliche Auswertungen (Einnahmen/Ausgaben je Monat, Vermögensent
 
 ## Stand
 
-Version 0.3: Das Cockpit liest **echte Daten aus der Hibiscus-Datenbank** (nur lesend, es wird nichts verändert). Neu in 0.3: Kategorien in beliebiger Tiefe, Kreisdiagramm, Drilldown-Fenster, gemerkte Filter und ein Icon im Navigationsbaum. Die Daten bleiben auf dem eigenen Rechner; die erzeugte Seite liegt im Arbeitsordner des Plugins (`cockpit/cockpit.html`) und wird bei jedem Öffnen neu geschrieben.
+Version 0.4: Das Cockpit liest **echte Daten aus der Hibiscus-Datenbank** (nur lesend, es wird nichts verändert). Neu in 0.4: Die Depotstände des Schwester-Plugins Hibiscus-Depot erscheinen in der Vermögensentwicklung und in der Kontoauswahl (siehe unten). Neu in 0.3: Kategorien in beliebiger Tiefe, Kreisdiagramm, Drilldown-Fenster, gemerkte Filter und ein Icon im Navigationsbaum. Die Daten bleiben auf dem eigenen Rechner; die erzeugte Seite liegt im Arbeitsordner des Plugins (`cockpit/cockpit.html`) und wird bei jedem Öffnen neu geschrieben.
 
 Regeln bei der Datenübernahme:
 
-- **Konten:** alle Konten außer Wertpapier- und Fondsdepots. Deaktivierte Konten bleiben dabei, mit dem Zusatz "(deaktiviert)".
+- **Konten:** alle Konten außer Wertpapier- und Fondsdepots von Hibiscus (die haben keine Umsätze). Deaktivierte Konten bleiben dabei, mit dem Zusatz "(deaktiviert)".
+- **Depots:** siehe Abschnitt "Neu in 0.4".
 - **Kategorien:** wie in Hibiscus, also feste Zuordnung oder Suchmuster. Die Hierarchie (Oberkategorie und Unterkategorien) bleibt erhalten. Kategorien vom Typ "egal" erben Einnahme oder Ausgabe von der Oberkategorie, oberste "egal"-Kategorien richten sich nach ihrer Nettosumme.
 - **Umbuchungen:** Kategorien, die in Hibiscus mit "von Auswertungen ausschließen" markiert sind (auch über eine Oberkategorie), zählen nicht als Einnahme oder Ausgabe.
 - **Ohne Kategorie:** erscheinen unter "Nicht zugeordnet (Einnahmen)" und "Nicht zugeordnet (Ausgaben)".
@@ -18,6 +19,14 @@ Regeln bei der Datenübernahme:
 - **Salden:** vom aktuellen Kontosaldo rückwärts aus den Umsätzen berechnet (Monatsenden plus aktueller Stand).
 - Unten auf der Seite steht eine Liste "Hinweise zu den Daten" mit Zahlen zu diesen Punkten.
 - Das Lesen läuft im Hintergrund; bei Fehlern erscheint ein Hinweis und die Seite zeigt erfundene Demo-Daten.
+
+Neu in 0.4:
+
+- **Depots in der Vermögensentwicklung:** Das Cockpit liest die gespeicherten Depotstände des Plugins Hibiscus-Depot (Tabellen `hibdepot_stand` und `hibdepot_depot` in derselben Hibiscus-Datenbank, nur lesend) und zeigt jedes Depot als eigenes Konto der Gruppe "Depots". Damit steht der Depotwert in der Vermögensentwicklung (Monatsenden und frei gewählte Zeiträume), in der Konten-Tabelle und in der Kontoauswahl, wo sich jedes Depot einzeln ein- und ausschalten lässt.
+- **Alle Stände zählen:** Jeder gespeicherte Stand geht ein, egal wann er abgerufen oder von Hand eingetragen wurde. Zwischen zwei Ständen wird **linear nach Tagen interpoliert**. Nach dem letzten Stand gilt dessen Wert unverändert bis heute. Vor dem ersten Stand ist nichts bekannt und es wird nichts zurückgerechnet: Das Depot zählt erst ab seinem ersten Stand, das Vermögen springt dort.
+- **Keine Buchungen:** Depots haben hier nur Salden. Einnahmen, Ausgaben und Kategorien bleiben unberührt, es wird nichts doppelt gezählt.
+- **Hinweise:** Unter "Hinweise zu den Daten" steht je Depot, wie viele Stände es gibt, ab wann, wie viele Tage interpoliert wurden und wie alt der letzte Stand ist (Warnung ab 7 Tagen). Stände in anderer Währung als Euro bleiben draußen (nicht umgerechnet). Ist das Depot-Plugin nicht installiert oder leer, arbeitet das Cockpit wie vorher.
+- Die Berechnung (`DepotReihe`) und das Einlesen (`DepotLeser`) sind ohne laufendes Jameica getestet, mit erfundenen Daten: `tools/run-tests.sh`.
 
 Neu in 0.3:
 
@@ -30,12 +39,12 @@ Neu in 0.3:
 Weiteres:
 
 - Die Seite wird im eingebetteten Browser von Jameica gezeigt (unter Windows bestätigt). Steht dieser nicht zur Verfügung, erscheint ein Hinweis mit einem Knopf, der die Seite im Standardbrowser öffnet.
-- Getestet mit erfundenen Daten (mehrere Konten, Kategorien, Umbuchungen, Fremdwährung, Depotkonto). Mit echten Daten bisher nicht.
+- Getestet mit erfundenen Daten (mehrere Konten, Kategorien, Umbuchungen, Fremdwährung, Depotkonto, Depotstände mit Interpolation).
 
 ## Geplant
 
 1. Feinschliff nach ersten Läufen mit den echten Daten (Umbuchungen, Zuordnung, Salden prüfen).
-2. Depot-Modul (Positionen, Tageskurse, Depotwert) ohne Depot-Viewer, siehe Schwester-Repository hibiscus-depot.
+2. Depot-Positionen und Tageskurse bleiben im Schwester-Plugin hibiscus-depot. Das Cockpit nimmt von dort nur die Depotsummen.
 
 ## Installation
 
@@ -70,12 +79,13 @@ Neuere Jameica-Versionen installieren **unsignierte** Plugins nicht mehr ohne R�
 
 ## Entwicklung
 
-`tools/build-plugin.sh` baut Plugin und Repository nach `build/site`. Benötigt Java 17 und die Quellcode-Ordner von [jameica](https://github.com/willuhn/jameica) und [hibiscus](https://github.com/willuhn/hibiscus) (`JAMEICA_SRC`, `HIBISCUS_SRC`). Die GitHub-Aktion `.github/workflows/release.yml` macht dasselbe bei jedem Push. Einmalig nötig: Repo-Einstellungen → Pages → Source: **GitHub Actions**.
+`tools/build-plugin.sh` baut Plugin und Repository nach `build/site`. `tools/run-tests.sh` führt die Tests aus (benötigt nur `JAMEICA_SRC`, wegen der H2-Datenbank im Test). Benötigt Java 17 und die Quellcode-Ordner von [jameica](https://github.com/willuhn/jameica) und [hibiscus](https://github.com/willuhn/hibiscus) (`JAMEICA_SRC`, `HIBISCUS_SRC`). Die GitHub-Aktion `.github/workflows/release.yml` macht dasselbe bei jedem Push. Einmalig nötig: Repo-Einstellungen → Pages → Source: **GitHub Actions**.
 
 Aufbau:
 
 - `plugin/plugin.xml` Plugin-Beschreibung (Navigationseintrag, Abhängigkeiten)
 - `plugin/src/` Java-Code (nur ASCII, Umlaute als `\uXXXX`)
+- `test/` Tests mit erfundenen Daten
 - `plugin/resources/cockpit/` Auswertungsseite und Demo-Daten
 - `plugin/resources/img/` Navigations-Icon (16/24/32/48 px, Skript: `tools/icons-zeichnen.py`)
 - `tools/` Build- und Hilfsskripte

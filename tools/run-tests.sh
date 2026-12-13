@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Fuehrt die Tests aus, die ohne laufendes Jameica auskommen (Berechnung der Depotreihe, Einlesen aus einer
+# Test-Datenbank; alles mit erfundenen Daten).
+#
+# Benoetigt:
+#   JAMEICA_SRC   Ordner mit dem Quellcode von https://github.com/willuhn/jameica (fuer die H2-Datenbank im Test)
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+: "${JAMEICA_SRC:?JAMEICA_SRC fehlt}"
+
+H2="$(find "$JAMEICA_SRC/lib" -name 'h2-*.jar' | head -n 1)"
+[ -n "$H2" ] || { echo "h2-*.jar nicht gefunden"; exit 1; }
+
+OUT="$ROOT/build/test-classes"
+rm -rf "$OUT"; mkdir -p "$OUT"
+
+javac -nowarn -encoding ISO-8859-1 --release 11 -cp "$H2" -d "$OUT" \
+  "$ROOT/plugin/src/hibiscus/auswertung/daten/DepotReihe.java" \
+  "$ROOT/plugin/src/hibiscus/auswertung/daten/DepotLeser.java" \
+  "$ROOT/test/hibiscus/auswertung/daten/DepotReiheTest.java" \
+  "$ROOT/test/hibiscus/auswertung/daten/DepotLeserTest.java"
+
+java -cp "$OUT:$H2" hibiscus.auswertung.daten.DepotReiheTest
+java -cp "$OUT:$H2" hibiscus.auswertung.daten.DepotLeserTest

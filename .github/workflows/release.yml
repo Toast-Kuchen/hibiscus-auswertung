@@ -11,6 +11,7 @@ on:
     paths:
       - 'plugin/**'
       - 'tools/**'
+      - 'test/**'
       - 'signing/**'
       - '.github/workflows/release.yml'
   workflow_dispatch:
@@ -39,6 +40,11 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/willuhn/jameica.git "$RUNNER_TEMP/jameica"
           git clone --depth 1 https://github.com/willuhn/hibiscus.git "$RUNNER_TEMP/hibiscus"
+
+      - name: Tests (erfundene Daten)
+        env:
+          JAMEICA_SRC: ${{ runner.temp }}/jameica
+        run: tools/run-tests.sh
 
       - name: Plugin und Repository bauen
         env:
