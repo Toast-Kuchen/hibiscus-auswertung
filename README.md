@@ -72,10 +72,12 @@ Neuere Jameica-Versionen installieren **unsignierte** Plugins nicht mehr ohne R�
 
 ### Signieren einrichten (optional, einmalig)
 
-1. `tools/create-signing-key.sh` ausführen (benötigt `openssl`). Es erzeugt `signing/private.key` (geheim, steht in `.gitignore`) und `signing/certificate.pem`.
+Die Signatur schützt die Updates davor, dass jemand die Datei oder die GitHub-Seite austauscht: Jameica nimmt nur Dateien an, die mit dem privaten Schlüssel des Herausgebers signiert sind. Ein Schlüsselpaar gilt für dieses Plugin **und** für hibiscus-depot. Ausführliche Anleitung: [SIGNIEREN.md im Repository hibiscus-depot](https://github.com/Toast-Kuchen/hibiscus-depot/blob/main/docs/SIGNIEREN.md).
+
+1. `tools/create-signing-key.sh` ausführen (benötigt `openssl`, unter Windows in "Git Bash"). Es erzeugt `signing/private.key` (geheim, steht in `.gitignore`) und `signing/certificate.pem`.
 2. `signing/certificate.pem` ins Repository einchecken.
-3. Den Inhalt von `signing/private.key` in den Repo-Einstellungen unter *Secrets and variables → Actions* als Secret `PLUGIN_SIGNING_KEY` hinterlegen.
-4. Beim ersten Hinzufügen des Repositorys fragt Jameica, ob dem Zertifikat vertraut wird. Den angezeigten Fingerabdruck mit der Ausgabe des Skripts vergleichen.
+3. Den Inhalt von `signing/private.key` in den Repo-Einstellungen unter *Secrets and variables → Actions* als Secret `PLUGIN_SIGNING_KEY` hinterlegen (auch im Repository hibiscus-depot).
+4. Beim ersten Vertrauen fragt Jameica, ob dem Zertifikat vertraut wird. Den angezeigten Fingerabdruck mit der Ausgabe des Skripts vergleichen.
 
 ## Entwicklung
 
