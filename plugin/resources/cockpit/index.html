@@ -32,7 +32,17 @@ summary::-webkit-details-marker{display:none}summary::after{content:"▾";color:
 .k-l{color:var(--ink2);font-size:12px}.k-v{font-size:24px;font-weight:600;margin:2px 0}.k-d{color:var(--ink2);font-size:12px}
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
 .card{grid-column:span 12;background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:14px 16px;min-width:0}
-@media(min-width:1040px){.c-a{grid-column:span 8}.c-b{grid-column:span 4}.c-c,.c-d{grid-column:span 6}}
+/* Raster nach Fensterbreite: schmal = alles untereinander, mittel = Konten etwas breiter, breit = wie bisher */
+@media(min-width:1000px){.c-a{grid-column:span 7}.c-b{grid-column:span 5}}
+@media(min-width:1100px){.c-c,.c-d{grid-column:span 6}}
+@media(min-width:1400px){.c-a{grid-column:span 8}.c-b{grid-column:span 4}}
+/* Jede Karte misst ihre eigene Breite; Tabellen blenden darin Nebenspalten aus, statt nach rechts zu scrollen */
+.card,.dlg,.sheet{container-type:inline-size}
+@container (max-width:620px){.x1{display:none}}
+@container (max-width:440px){.x2{display:none}}
+/* Lange Namen umbrechen, Zahlen bleiben in einer Zeile */
+.card table:not(.pv) td:first-child,.card table:not(.pv) th:first-child,.dlg table td:first-child{white-space:normal;overflow-wrap:anywhere}
+.nmrow{display:flex;gap:6px;align-items:flex-start}.nmrow input{flex:none;margin:3px 0 0}.nmrow span{min-width:0;overflow-wrap:anywhere}
 .ch{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap}
 .hint{margin:2px 0 0;color:var(--ink2);font-size:12px}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
@@ -53,7 +63,8 @@ th button{font:inherit;font-weight:600;color:inherit;background:none;border:0;cu
 tr.grp td{font-weight:600;background:var(--hover);border-bottom:0}tr.tot td{font-weight:600;border-top:1px solid var(--axis)}
 tr.dim{opacity:.45}tr.acc{cursor:pointer}tr.acc:hover td{background:var(--hover)}
 .scroll{overflow:auto;max-width:100%}.scroll.tall{max-height:360px}
-.pv th:first-child,.pv td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;min-width:190px}
+.pv th:first-child,.pv td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;min-width:190px;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+@container (max-width:1120px){.pv th,.pv td{padding:5px 5px}.pv th:first-child,.pv td:first-child{min-width:150px;max-width:220px}}
 .pv tr.grp td:first-child{background:var(--hover)}
 .pv th:first-child{z-index:3}
 button.cell{font:inherit;color:inherit;background:none;border:0;padding:2px 4px;border-radius:4px;cursor:pointer;font-variant-numeric:tabular-nums}
@@ -70,7 +81,12 @@ button.tg{font:inherit;background:none;border:0;color:var(--ink2);cursor:pointer
 .sheet header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--grid)}
 .sheet .sb{overflow:auto;flex:1;padding:0 8px}.sheet footer{padding:10px 16px;border-top:1px solid var(--grid);display:flex;justify-content:space-between}
 .sheet td.z{white-space:normal;text-align:left}.sheet td.z small{display:block;color:var(--ink2)}
-.sheet th:nth-child(2),.sheet td:nth-child(2){text-align:left}
+.sheet th:nth-child(-n+4),.sheet td:nth-child(-n+4){text-align:left}
+.sheet td:nth-child(3),.sheet td:nth-child(4){white-space:normal;overflow-wrap:anywhere}
+.sheet td:last-child,.sheet th:last-child{white-space:nowrap}
+.sheet td.z small.zk{display:none}
+@media(min-width:1200px){.sheet{width:min(820px,100vw)}}
+@container (max-width:700px){.sheet th:nth-child(3),.sheet td:nth-child(3),.sheet th:nth-child(4),.sheet td:nth-child(4){display:none}.sheet td.z small.zk{display:block}}
 footer.note{margin-top:16px;color:var(--ink2);font-size:12px}
 @media(max-width:700px){.filters{position:static}.k-v{font-size:20px}.kpi{padding:10px 12px}.pv th:first-child,.pv td:first-child{min-width:132px}.card{padding:12px}.range{margin-left:0;width:100%}}
 :root{--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647;--c9:#a3a3a3}
@@ -407,7 +423,7 @@ function renderB(ctx) {
     rows.push(h('tr', { class: 'grp' }, h('td', { text: TYP[t] }), h('td', { text: EUR2(sub) })));
     for (const a of list) {
       const on = state.acc.has(a.id), cb = h('input', { type: 'checkbox', checked: on, 'aria-label': a.name + ' im Filter', onchange: () => { toggleAcc(a.id); } });
-      rows.push(h('tr', { class: 'acc' + (on ? '' : ' dim'), onclick: e => { if (e.target !== cb) toggleAcc(a.id); } }, h('td', {}, cb, ' ', a.name), h('td', { text: EUR2(saldoAt(a.id, ctx.to)) })));
+      rows.push(h('tr', { class: 'acc' + (on ? '' : ' dim'), onclick: e => { if (e.target !== cb) toggleAcc(a.id); } }, h('td', {}, h('div', { class: 'nmrow' }, cb, h('span', { text: a.name, title: a.name }))), h('td', { text: EUR2(saldoAt(a.id, ctx.to)) })));
     }
   }
   rows.push(h('tr', { class: 'tot' }, h('td', { text: 'Summe (Auswahl)' }), h('td', { text: EUR2(sum) })));
@@ -456,11 +472,11 @@ function openCat(r, tag, el) {
 function catTable(rows, label, onRow, sortable) {
   const { k, d } = sortable ? state.sort : { k: 'cur', d: -1 }, val = r => k === 'name' ? r.name : (r[k] == null ? -Infinity : r[k]);
   rows = rows.slice().sort((a, b) => (val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : 0) * d);
-  const th = (t, key) => sortable ? h('th', {}, h('button', { type: 'button', onclick: () => { state.sort = { k: key, d: state.sort.k === key ? -state.sort.d : (key === 'name' ? 1 : -1) }; renderD(LAST); persist(); }, text: t + (k === key ? (d > 0 ? ' ▲' : ' ▼') : '') })) : h('th', { text: t });
+  const th = (t, key, cls) => sortable ? h('th', { class: cls }, h('button', { type: 'button', onclick: () => { state.sort = { k: key, d: state.sort.k === key ? -state.sort.d : (key === 'name' ? 1 : -1) }; renderD(LAST); persist(); }, text: t + (k === key ? (d > 0 ? ' ▲' : ' ▼') : '') })) : h('th', { class: cls, text: t });
   const tot = rows.reduce((s, r) => ({ cur: s.cur + r.cur, cmp: s.cmp + r.cmp }), { cur: 0, cmp: 0 });
-  return h('table', {}, h('thead', {}, h('tr', {}, th('Kategorie', 'name'), th('Aktuell', 'cur'), th('Anteil', 'share'), th('Vergleich', 'cmp'), th('Differenz', 'diff'), th('Abw. %', 'pct'))),
-    h('tbody', {}, ...rows.map(r => h('tr', { class: 'acc', tabindex: 0, onclick: e => onRow(r, e.currentTarget), onkeydown: e => { if (e.key === 'Enter') onRow(r, e.currentTarget); } }, h('td', { text: label(r) + (r.kids ? ' ›' : '') }), h('td', { text: EUR2(r.cur) }), h('td', { text: r.share ? nf1.format(r.share) + ' %' : '–' }), h('td', { text: EUR2(r.cmp) }), h('td', { text: sgn(r.diff, EUR2) }), h('td', { text: r.pct == null ? '–' : sgn(r.pct, v => nf1.format(v) + ' %') }))),
-      h('tr', { class: 'tot' }, h('td', { text: 'Summe' }), h('td', { text: EUR2(tot.cur) }), h('td', { text: '' }), h('td', { text: EUR2(tot.cmp) }), h('td', { text: sgn(tot.cur - tot.cmp, EUR2) }), h('td', { text: tot.cmp ? sgn((tot.cur - tot.cmp) / tot.cmp * 100, v => nf1.format(v) + ' %') : '–' }))));
+  return h('table', {}, h('thead', {}, h('tr', {}, th('Kategorie', 'name'), th('Aktuell', 'cur'), th('Anteil', 'share'), th('Vergleich', 'cmp', 'x1'), th('Differenz', 'diff', 'x2'), th('Abw. %', 'pct', 'x1'))),
+    h('tbody', {}, ...rows.map(r => h('tr', { class: 'acc', tabindex: 0, onclick: e => onRow(r, e.currentTarget), onkeydown: e => { if (e.key === 'Enter') onRow(r, e.currentTarget); } }, h('td', { text: label(r) + (r.kids ? ' ›' : '') }), h('td', { text: EUR2(r.cur) }), h('td', { text: r.share ? nf1.format(r.share) + ' %' : '–' }), h('td', { class: 'x1', text: EUR2(r.cmp) }), h('td', { class: 'x2', text: sgn(r.diff, EUR2) }), h('td', { class: 'x1', text: r.pct == null ? '–' : sgn(r.pct, v => nf1.format(v) + ' %') }))),
+      h('tr', { class: 'tot' }, h('td', { text: 'Summe' }), h('td', { text: EUR2(tot.cur) }), h('td', { text: '' }), h('td', { class: 'x1', text: EUR2(tot.cmp) }), h('td', { class: 'x2', text: sgn(tot.cur - tot.cmp, EUR2) }), h('td', { class: 'x1', text: tot.cmp ? sgn((tot.cur - tot.cmp) / tot.cmp * 100, v => nf1.format(v) + ' %') : '–' }))));
 }
 function renderD(ctx) {
   const host = $('#bodyD'), tb = $('#tblD'), leg = $('#legD'); host.replaceChildren(); tb.replaceChildren(); leg.replaceChildren();
@@ -570,7 +586,7 @@ function renderE(ctx) {
       if (!hasData(node.id)) return;
       const kids = (KIDS.get(node.id) || []).filter(k => hasData(k.id)), open = state.open.has(node.id);
       const tg = kids.length ? h('button', { class: 'tg', type: 'button', 'data-t': node.id, 'aria-expanded': String(open), 'aria-label': node.name + (open ? ' zuklappen' : ' aufklappen'), text: open ? '▾' : '▸' }) : h('span', { style: 'display:inline-block;width:20px' });
-      rows.push(line(h('td', { style: `padding-left:${8 + depth * 18}px` }, tg, node.name), [...SUB.get(node.id)], depth ? 'sub' : '', { c: node.id }));
+      rows.push(line(h('td', { style: `padding-left:${8 + depth * 18}px`, title: node.name }, tg, node.name), [...SUB.get(node.id)], depth ? 'sub' : '', { c: node.id }));
       if (open && kids.length) {
         if (mat.has(node.id)) rows.push(line(h('td', { style: `padding-left:${8 + (depth + 1) * 18 + 20}px`, text: 'direkt gebucht' }), [node.id], 'sub', { c: node.id, o: 1 }));
         kids.forEach(k => emit(k, depth + 1));
@@ -634,7 +650,7 @@ function sheet(title, pred, from) {
   const ctx = LAST, rows = bookings(ctx.from, ctx.to).filter(pred).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : b.id - a.id);
   const accN = new Map(ACCS.map(a => [a.id, a.name])), sum = rows.reduce((s, b) => s + b.betrag, 0), show = rows.slice(0, 400);
   $('#shT').textContent = title;
-  $('#shB').replaceChildren(table(['Datum', 'Empfänger / Zweck', 'Kategorie', 'Konto', 'Betrag'], show.map(b => h('tr', {}, h('td', { text: fd(b.datum) }), h('td', { class: 'z' }, b.empfaenger, h('small', { text: b.zweck })), h('td', { text: CATS.get(b.kategorie).name }), h('td', { text: accN.get(b.konto) }), h('td', { text: EUR2(b.betrag) })))));
+  $('#shB').replaceChildren(table(['Datum', 'Empfänger / Zweck', 'Kategorie', 'Konto', 'Betrag'], show.map(b => h('tr', {}, h('td', { text: fd(b.datum) }), h('td', { class: 'z' }, b.empfaenger, h('small', { text: b.zweck }), h('small', { class: 'zk', text: CATS.get(b.kategorie).name + ' · ' + accN.get(b.konto) })), h('td', { text: CATS.get(b.kategorie).name }), h('td', { text: accN.get(b.konto) }), h('td', { text: EUR2(b.betrag) })))));
   $('#shF').replaceChildren(h('span', { text: rows.length + ' Buchungen' + (rows.length > show.length ? ' (400 angezeigt)' : '') }), h('b', { text: 'Summe ' + EUR2(sum) }));
   lastFocus = from && from.focus ? from : document.activeElement; hideTip();
   $('#sbd').hidden = false; $('#sheet').hidden = false; $('#shX').focus();

@@ -20,6 +20,14 @@ Regeln bei der Datenübernahme:
 - Unten auf der Seite steht eine Liste "Hinweise zu den Daten" mit Zahlen zu diesen Punkten.
 - Das Lesen läuft im Hintergrund; bei Fehlern erscheint ein Hinweis und die Seite zeigt erfundene Demo-Daten.
 
+Anpassung an die Fensterbreite (Patch zu 0.4):
+
+- **Raster:** Bei schmalen Fenstern stehen die Karten untereinander, bei mittleren sind die Konten breiter (5 von 12 Spalten), erst ab etwa 1400 Pixel Breite wie bisher (8 zu 4). Gemessen wird die Breite des Anzeigebereichs, nicht die Bildschirmauflösung. Windows-Skalierung (125 %, 150 %) macht den Bereich in der Seite entsprechend kleiner.
+- **Lange Namen:** Konto-, Kategorie- und Buchungsnamen brechen um statt die Tabelle nach rechts zu schieben. In der Monatsübersicht bleibt die Namensspalte stehen, die Monate scrollen daneben (bei sehr schmalen Fenstern unvermeidlich); gekürzte Namen zeigt der Mauszeiger.
+- **Schmale Karten:** Die Tabelle "Kategorien im Vergleich" blendet bei wenig Platz zuerst "Vergleich" und "Abw. %", dann "Differenz" aus. Das Drilldown-Fenster zeigt weiterhin alle Spalten.
+- **Buchungsliste:** Breiter auf großen Fenstern (bis 820 Pixel). Bei schmalen Fenstern stehen Kategorie und Konto als kleine Zeile unter dem Empfänger.
+- Technik: Die Karten messen ihre eigene Breite (CSS Container Queries). Ein sehr alter eingebetteter Browser ohne diese Funktion zeigt alle Spalten und scrollt wie vorher.
+
 Neu in 0.4:
 
 - **Depots in der Vermögensentwicklung:** Das Cockpit liest die gespeicherten Depotstände des Plugins Hibiscus-Depot (Tabellen `hibdepot_stand` und `hibdepot_depot` in derselben Hibiscus-Datenbank, nur lesend) und zeigt jedes Depot als eigenes Konto der Gruppe "Depots". Damit steht der Depotwert in der Vermögensentwicklung (Monatsenden und frei gewählte Zeiträume), in der Konten-Tabelle und in der Kontoauswahl, wo sich jedes Depot einzeln ein- und ausschalten lässt.
