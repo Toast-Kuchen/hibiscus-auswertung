@@ -14,10 +14,12 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import de.willuhn.datasource.GenericObjectNode;
 import de.willuhn.datasource.rmi.DBIterator;
@@ -35,7 +37,7 @@ import de.willuhn.logging.Logger;
  * erzeugt daraus die JSON-Daten fuer das Cockpit.
  *
  * Regeln:
- * - Depotkonten (Wertpapier- und Fondsdepots) von Hibiscus werden ausgelassen, ebenso vom Depot-Viewer erzeugte Umsaetze.
+ * - Deaktivierte Konten fehlen ganz. Depotkonten (Wertpapier- und Fondsdepots) von Hibiscus werden ausgelassen, ebenso vom Depot-Viewer erzeugte Umsaetze.
  * - Die Depotstaende des Depot-Plugins (Tabellen hibdepot_*) kommen als Pseudo-Konten vom Typ WERTPAPIERDEPOT hinzu,
  *   nur mit Salden (Vermoegensentwicklung), ohne Buchungen. Zwischen zwei Staenden wird linear interpoliert.
  * - Die Kategorie eines Umsatzes ist die, die Hibiscus selbst anzeigt (feste Zuordnung oder Suchmuster).
@@ -129,6 +131,8 @@ public class CockpitDaten
     List<Kto> konten = new ArrayList<Kto>();
     List<String> depots = new ArrayList<String>();
     List<String> fremd = new ArrayList<String>();
+    List<String> deaktiviert = new ArrayList<String>();
+    Set<Integer> ausgeblendet = new HashSet<Integer>();
     int anzUmsaetze = 0, anzOhneKat = 0, anzUmbuchung = 0, anzDepotViewer = 0, anzKatFehler = 0, anzOhneDatum = 0;
     double summeOhneKat = 0d;
 
@@ -142,6 +146,14 @@ public class CockpitDaten
         name = ((konto.getName() == null ? "" : konto.getName() + " ") + (konto.getKontonummer() == null ? "" : konto.getKontonummer())).trim();
       if (name.length() == 0)
         name = "Konto " + konto.getID();
+
+      // Deaktivierte Konten erscheinen nirgends (wie in Hibiscus selbst); ihre Daten bleiben in der Datenbank.
+      if (konto.hasFlag(Konto.FLAG_DISABLED))
+      {
+        deaktiviert.add(name);
+        ausgeblendet.add(Integer.valueOf(Integer.parseInt(konto.getID())));
+        continue;
+      }
 
       KontoType kt = null;
       try
@@ -160,7 +172,7 @@ public class CockpitDaten
 
       Kto c = new Kto();
       c.id = Integer.parseInt(konto.getID());
-      c.name = konto.hasFlag(Konto.FLAG_DISABLED) ? name + " (deaktiviert)" : name;
+      c.name = name;
       c.typ = typFuer(kt);
       c.bank = konto.getBLZ() == null ? "" : konto.getBLZ();
       c.aktuell = konto.getSaldo();
@@ -230,7 +242,7 @@ public class CockpitDaten
     ////////////////////////////////////////////////////////////////////////
     // Depots des Depot-Plugins: nur Staende (Salden), keine Buchungen
     List<String> depotHinweise = new ArrayList<String>();
-    int anzDepots = depotsEinlesen(konten, depotHinweise);
+    int anzDepots = depotsEinlesen(konten, depotHinweise, ausgeblendet);
 
     ////////////////////////////////////////////////////////////////////////
     // Art (Einnahme/Ausgabe) der Kategorien: Unterkategorien erben von der obersten Ebene,
@@ -288,6 +300,8 @@ public class CockpitDaten
 
     diag.add("Die Zahlen stammen aus der Hibiscus-Datenbank dieser Jameica-Umgebung und werden nur gelesen, nichts wird ver\u00e4ndert.");
     diag.add(anzKonten + " Konten und " + anzUmsaetze + " Ums\u00e4tze \u00fcbernommen.");
+    if (deaktiviert.size() > 0)
+      diag.add("Deaktivierte Konten sind ausgeblendet (in Hibiscus wieder aktivierbar): " + join(deaktiviert) + ".");
     if (depots.size() > 0)
       diag.add("Depotkonten von Hibiscus ausgelassen (sie haben keine Ums\u00e4tze; ihre Werte kommen, wenn vorhanden, aus dem Depot-Plugin): " + join(depots) + ".");
     for (String h : depotHinweise)
@@ -430,9 +444,10 @@ public class CockpitDaten
    * keine Staende, bleibt alles wie es war.
    * @param konten die Kontenliste, bekommt die Depots am Ende.
    * @param hinweise bekommt die Zeilen fuer "Hinweise zu den Daten".
+   * @param ausgeblendet die Nummern deaktivierter Hibiscus-Konten; deren Depots bleiben weg.
    * @return die Zahl der angehaengten Depots.
    */
-  private static int depotsEinlesen(List<Kto> konten, List<String> hinweise)
+  private static int depotsEinlesen(List<Kto> konten, List<String> hinweise, final Set<Integer> ausgeblendet)
   {
     List<DepotLeser.Depot> liste;
     try
@@ -460,7 +475,7 @@ public class CockpitDaten
             }
           });
         }
-      });
+      }, ausgeblendet);
     }
     catch (Exception e)
     {

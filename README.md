@@ -10,7 +10,7 @@ Version 0.4: Das Cockpit liest **echte Daten aus der Hibiscus-Datenbank** (nur l
 
 Regeln bei der Datenübernahme:
 
-- **Konten:** alle Konten außer Wertpapier- und Fondsdepots von Hibiscus (die haben keine Umsätze). Deaktivierte Konten bleiben dabei, mit dem Zusatz "(deaktiviert)".
+- **Konten:** alle Konten außer Wertpapier- und Fondsdepots von Hibiscus (die haben keine Umsätze). Deaktivierte Konten (und deaktivierte Depotkonten) sind ausgeblendet, wie in Hibiscus selbst; ihre Daten bleiben erhalten und erscheinen wieder, wenn das Konto reaktiviert wird.
 - **Depots:** siehe Abschnitt "Neu in 0.4".
 - **Kategorien:** wie in Hibiscus, also feste Zuordnung oder Suchmuster. Die Hierarchie (Oberkategorie und Unterkategorien) bleibt erhalten. Kategorien vom Typ "egal" erben Einnahme oder Ausgabe von der Oberkategorie, oberste "egal"-Kategorien richten sich nach ihrer Nettosumme.
 - **Umbuchungen:** Kategorien, die in Hibiscus mit "von Auswertungen ausschließen" markiert sind (auch über eine Oberkategorie), zählen nicht als Einnahme oder Ausgabe.

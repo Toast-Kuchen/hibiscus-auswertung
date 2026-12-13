@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Liest die gespeicherten Depotstaende des Depot-Plugins (Tabellen "hibdepot_stand" und "hibdepot_depot") aus der
@@ -88,6 +89,18 @@ public class DepotLeser
    */
   public static List<Depot> lese(Abfrage abfrage) throws Exception
   {
+    return lese(abfrage, null);
+  }
+
+  /**
+   * Liest alle Depots, die mindestens einen Stand haben, ohne die ausgeblendeten.
+   * @param abfrage die Datenbankabfrage.
+   * @param ausgeblendet die Nummern der Depots, die nicht erscheinen sollen (deaktivierte Hibiscus-Konten); darf null sein.
+   * @return die Depots, aufsteigend nach Nummer; leer, wenn es keine Staende gibt.
+   * @throws Exception wenn die Tabelle der Staende fehlt oder nicht lesbar ist.
+   */
+  public static List<Depot> lese(Abfrage abfrage, Set<Integer> ausgeblendet) throws Exception
+  {
     Map<Integer, Depot> depots = new LinkedHashMap<Integer, Depot>();
 
     List<Object[]> rows = abfrage.zeilen("select konto_id, tag, summe, waehrung, quelle from hibdepot_stand order by konto_id, tag, abgerufen");
@@ -96,6 +109,8 @@ public class DepotLeser
       if (r[0] == null || r[1] == null || r[2] == null)
         continue;
       Integer nr = Integer.valueOf(((Number) r[0]).intValue());
+      if (ausgeblendet != null && ausgeblendet.contains(nr))
+        continue;
       Depot d = depots.get(nr);
       if (d == null)
       {

@@ -124,6 +124,14 @@ public class DepotLeserTest
     pruefe("fremde Waehrung gezaehlt", d7.getAnzahlFremdeWaehrung() == 1 && "USD".equals(d7.getFremdeWaehrung()));
     pruefe("Depot nur mit USD fehlt", mit.size() == 2);
 
+    // ausgeblendete Depots (deaktivierte Hibiscus-Konten) erscheinen nicht
+    java.util.Set<Integer> weg = new java.util.HashSet<Integer>();
+    weg.add(Integer.valueOf(7));
+    List<DepotLeser.Depot> ohne7 = DepotLeser.lese(abfrage(c), weg);
+    pruefe("ausgeblendetes Depot 7 fehlt, Platzhalter bleibt", ohne7.size() == 1 && ohne7.get(0).getNummer() == -2);
+    pruefe("leere Menge blendet nichts aus", DepotLeser.lese(abfrage(c), new java.util.HashSet<Integer>()).size() == 2);
+    pruefe("null blendet nichts aus", DepotLeser.lese(abfrage(c), null).size() == 2);
+
     // der rueckgerechnete Stand wird als solcher gekennzeichnet, wenn er allein steht
     st.executeUpdate("delete from hibdepot_stand where id = 'a3'");
     List<DepotLeser.Depot> nachtrag = DepotLeser.lese(abfrage(c));
