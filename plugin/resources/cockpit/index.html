@@ -42,6 +42,10 @@ summary::-webkit-details-marker{display:none}summary::after{content:"▾";color:
 @container (max-width:440px){.x2{display:none}}
 /* Lange Namen umbrechen, Zahlen bleiben in einer Zeile */
 .card table:not(.pv) td:first-child,.card table:not(.pv) th:first-child,.dlg table td:first-child{white-space:normal;overflow-wrap:anywhere}
+.stline{display:block;font-size:11px;color:var(--ink2);margin-top:1px}
+.stline button{font:inherit;font-size:11px;background:none;border:0;color:var(--s1);cursor:pointer;padding:0 2px}.stline button:hover{text-decoration:underline}
+.stedit{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:4px}
+.stedit input[type=date]{min-height:26px;padding:2px 6px;font-size:12px}.stedit .btn{min-height:26px;padding:2px 8px;font-size:12px}
 .nmrow{display:flex;gap:6px;align-items:flex-start}.nmrow input{flex:none;margin:3px 0 0}.nmrow span{min-width:0;overflow-wrap:anywhere}
 .ch{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap}
 .hint{margin:2px 0 0;color:var(--ink2);font-size:12px}
@@ -139,7 +143,7 @@ svg text.pl{fill:#fff;font-weight:600;font-size:11px;pointer-events:none}svg tex
       <div class="legend" id="legA"></div><div id="bodyA"></div>
     </section>
     <section class="card c-b" id="cardB" aria-labelledby="hB">
-      <div class="ch"><div><h2 id="hB">Konten</h2><p class="hint">Häkchen schaltet ein Konto im Filter ein oder aus.</p></div></div>
+      <div class="ch"><div><h2 id="hB">Konten</h2><p class="hint">Häkchen schaltet ein Konto im Filter ein oder aus. Unter dem Namen steht, ab wann es in der Vermögensentwicklung zählt.</p></div></div>
       <div class="scroll" id="bodyB"></div>
     </section>
     <section class="card c-c" id="cardC" aria-labelledby="hC">
@@ -218,12 +222,12 @@ const monthKeys = (from, to) => { const out = []; let c = firstOf(from); while (
 const monthSpan = (from, to) => { const a = parse(from), b = parse(to); return (b.y * 12 + b.m) - (a.y * 12 + a.m) + 1; };
 
 /* ---------- Daten & Zustand ---------- */
-let DATA, CATS = new Map(), KIDS = new Map(), ACCS = [], SAL = new Map(), B = [], LAST = null;
+let DATA, CATS = new Map(), KIDS = new Map(), ACCS = [], ACCMAP = new Map(), SAL = new Map(), B = [], LAST = null;
 const TYP = { GIRO: 'Girokonten', SPAR: 'Sparkonten', KREDITKARTE: 'Kreditkarten', DARLEHEN: 'Darlehen', WERTPAPIERDEPOT: 'Depots' };
 const TYPORDER = ['GIRO', 'SPAR', 'KREDITKARTE', 'DARLEHEN', 'WERTPAPIERDEPOT'];
 const LIAB = new Set(['DARLEHEN', 'KREDITKARTE']);
 const PRESETS = [['l12', 'Letzte 12 Monate'], ['ytd', 'Dieses Jahr (bis heute)'], ['ly', 'Letztes Jahr'], ['l6', 'Letzte 6 Monate'], ['lq', 'Letztes Quartal'], ['tm', 'Dieser Monat'], ['all', 'Gesamter Zeitraum'], ['custom', 'Benutzerdefiniert …']];
-const state = { preset: 'l12', from: null, to: null, cmp: 'prev', acc: new Set(), cat: new Set(), level: 'parent', mode: 'A', views: { A: 'chart', C: 'chart', D: 'bars' }, open: new Set(), sort: { k: 'cur', d: -1 } };
+const state = { preset: 'l12', from: null, to: null, cmp: 'prev', acc: new Set(), cat: new Set(), level: 'parent', mode: 'A', views: { A: 'chart', C: 'chart', D: 'bars' }, open: new Set(), sort: { k: 'cur', d: -1 }, start: {}, editStart: null };
 // Kategorien-Baum beliebiger Tiefe: SUB = Kategorie samt allen Unterkategorien, ORD = feste Reihenfolge
 const SUB = new Map(), ORD = new Map();
 const rootOf = id => { let c = CATS.get(id), n = 0; while (c && c.parent != null && CATS.has(c.parent) && n++ < 50) c = CATS.get(c.parent); return c ? c.id : id; };
@@ -263,7 +267,9 @@ function agg(from, to) {
   }
   return { mon, cat, E, A };
 }
-function saldoAt(id, d) { const a = SAL.get(id); if (!a || !a.length) return 0; let r = a[0].w; for (const s of a) { if (s.d <= d) r = s.w; else break; } return r; }
+// Beginn eines Kontos: eigene Einstellung (Datum oder "all" = von Anfang an), sonst Tag des ersten Umsatzes, sonst unbegrenzt
+function startOf(a) { const o = state.start[a.id]; if (o === 'all') return null; return o || a.beginn || null; }
+function saldoAt(id, d) { const x = ACCMAP.get(id), b = x && startOf(x); if (b && d < b) return 0; const a = SAL.get(id); if (!a || !a.length) return 0; let r = a[0].w; for (const s of a) { if (s.d <= d) r = s.w; else break; } return r; }
 const accSet = () => ACCS.filter(a => state.acc.has(a.id));
 function compute() {
   const [from, to] = curRange(), [cf, ct] = cmpRange(from, to);
@@ -414,6 +420,19 @@ function renderA(ctx) {
 }
 
 /* ---------- B: Konten ---------- */
+// Zeile unter dem Kontonamen: ab wann das Konto zaehlt, mit Moeglichkeit zur Aenderung (nicht bei Depots, die haben ihre Staende)
+function startLine(a) {
+  if (a.typ === 'WERTPAPIERDEPOT') return null;
+  const o = state.start[a.id], b = startOf(a);
+  const txt = o === 'all' ? 'zählt von Anfang an' : o ? 'zählt ab ' + fd(o) + ' (eingestellt)' : b ? 'zählt ab ' + fd(b) + ' (erster Umsatz)' : 'ohne Umsätze, zählt von Anfang an';
+  const set = v => { if (v) state.start[a.id] = v; else delete state.start[a.id]; render(); };
+  const line = h('span', { class: 'stline' }, txt + ' · ', h('button', { type: 'button', text: state.editStart === a.id ? 'schließen' : 'ändern', onclick: () => { state.editStart = state.editStart === a.id ? null : a.id; renderB(LAST); } }));
+  if (state.editStart !== a.id) return line;
+  const inp = h('input', { type: 'date', 'aria-label': 'Beginn von ' + a.name, value: /^\d{4}-\d{2}-\d{2}$/.test(o || '') ? o : (b || ''), onchange: e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) set(e.target.value); } });
+  return h('span', {}, line, h('span', { class: 'stedit stline' }, 'Zählt ab', inp,
+    h('button', { class: 'btn', type: 'button', text: 'Von Anfang an', onclick: () => set('all') }),
+    h('button', { class: 'btn', type: 'button', text: 'Automatisch', onclick: () => set(null) })));
+}
 function renderB(ctx) {
   const host = $('#bodyB'); host.replaceChildren();
   const rows = []; let sum = 0;
@@ -423,7 +442,7 @@ function renderB(ctx) {
     rows.push(h('tr', { class: 'grp' }, h('td', { text: TYP[t] }), h('td', { text: EUR2(sub) })));
     for (const a of list) {
       const on = state.acc.has(a.id), cb = h('input', { type: 'checkbox', checked: on, 'aria-label': a.name + ' im Filter', onchange: () => { toggleAcc(a.id); } });
-      rows.push(h('tr', { class: 'acc' + (on ? '' : ' dim'), onclick: e => { if (e.target !== cb) toggleAcc(a.id); } }, h('td', {}, h('div', { class: 'nmrow' }, cb, h('span', { text: a.name, title: a.name }))), h('td', { text: EUR2(saldoAt(a.id, ctx.to)) })));
+      rows.push(h('tr', { class: 'acc' + (on ? '' : ' dim'), onclick: e => { if (e.target.closest('.stline') || e.target === cb) return; toggleAcc(a.id); } }, h('td', {}, h('div', { class: 'nmrow' }, cb, h('span', { title: a.name }, a.name, startLine(a)))), h('td', { text: EUR2(saldoAt(a.id, ctx.to)) })));
     }
   }
   rows.push(h('tr', { class: 'tot' }, h('td', { text: 'Summe (Auswahl)' }), h('td', { text: EUR2(sum) })));
@@ -620,7 +639,7 @@ function persist() {
   saveTimer = setTimeout(() => {
     try {
       const o = { v: 1, preset: state.preset, from: state.preset === 'custom' ? state.from : null, to: state.preset === 'custom' ? state.to : null, cmp: state.cmp, level: state.level, mode: state.mode, views: state.views, sort: state.sort,
-        accOff: ACCS.filter(a => !state.acc.has(a.id)).map(a => a.id), catOff: DATA.kategorien.filter(c => !state.cat.has(c.id)).map(c => c.id), open: [...state.open] };
+        accOff: ACCS.filter(a => !state.acc.has(a.id)).map(a => a.id), catOff: DATA.kategorien.filter(c => !state.cat.has(c.id)).map(c => c.id), open: [...state.open], start: state.start };
       const txt = JSON.stringify(o);
       if (typeof window.cockpitSave === 'function') window.cockpitSave(txt);
       else { try { localStorage.setItem(SKEY, txt); } catch (e) { /* nicht verfügbar */ } }
@@ -640,6 +659,7 @@ function restore() {
   if (sv.views) { if (sv.views.A === 'chart' || sv.views.A === 'table') state.views.A = sv.views.A; if (sv.views.C === 'chart' || sv.views.C === 'table') state.views.C = sv.views.C; if (sv.views.D === 'bars' || sv.views.D === 'pie') state.views.D = sv.views.D; }
   if (sv.sort && ['name', 'cur', 'share', 'cmp', 'diff', 'pct'].includes(sv.sort.k) && (sv.sort.d === 1 || sv.sort.d === -1)) state.sort = { k: sv.sort.k, d: sv.sort.d };
   ids(sv.accOff).forEach(id => state.acc.delete(id));
+  if (sv.start && typeof sv.start === 'object') for (const [k, v] of Object.entries(sv.start)) { const id = +k; if (ACCMAP.has(id) && (v === 'all' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)))) state.start[id] = v; }
   ids(sv.catOff).forEach(id => state.cat.delete(id));
   ids(sv.open).filter(id => KIDS.has(id)).forEach(id => state.open.add(id));
 }
@@ -719,6 +739,7 @@ function init(d) {
   d.kategorien.forEach(c => addSub(c.id));
   B = d.buchungen.filter(b => b.umbuchung || CATS.has(b.kategorie)).sort((a, b) => a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : a.id - b.id);
   ACCS = d.konten.slice().sort((a, b) => TYPORDER.indexOf(a.typ) - TYPORDER.indexOf(b.typ) || a.id - b.id);
+  ACCS.forEach(a => ACCMAP.set(a.id, a));
   for (const s of d.salden) { if (!SAL.has(s.konto)) SAL.set(s.konto, []); SAL.get(s.konto).push({ d: s.datum, w: s.wert }); }
   SAL.forEach(a => a.sort((x, y) => x.d < y.d ? -1 : 1));
   state.acc = allAcc(); state.cat = allCat();

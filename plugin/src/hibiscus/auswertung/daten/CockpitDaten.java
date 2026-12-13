@@ -318,7 +318,15 @@ public class CockpitDaten
       diag.add("Konten in anderer W\u00e4hrung (Betr\u00e4ge nicht umgerechnet): " + join(fremd) + ".");
     if (anzOhneDatum > 0)
       diag.add(anzOhneDatum + " Ums\u00e4tze ohne Datum wurden ausgelassen.");
-    diag.add("Salden werden vom aktuellen Kontosaldo aus r\u00fcckw\u00e4rts aus den Ums\u00e4tzen berechnet. Fehlen Ums\u00e4tze, sind die \u00e4lteren Salden um den fehlenden Betrag verschoben.");
+    diag.add("Salden werden vom aktuellen Kontosaldo aus r\u00fcckw\u00e4rts aus den Ums\u00e4tzen berechnet. Ein Konto z\u00e4hlt in der Verm\u00f6gensentwicklung erst ab seinem ersten Umsatz; davor gilt es als nicht vorhanden. Der Beginn l\u00e4sst sich in der Karte \"Konten\" je Konto \u00e4ndern. Fehlen Ums\u00e4tze, sind die \u00e4lteren Salden um den fehlenden Betrag verschoben.");
+    List<String> ohneUms = new ArrayList<String>();
+    for (Kto c : konten)
+    {
+      if (c.reihe == null && c.buchungen.isEmpty())
+        ohneUms.add(c.name);
+    }
+    if (ohneUms.size() > 0)
+      diag.add("Konten ohne Ums\u00e4tze (ihr aktueller Saldo gilt f\u00fcr den ganzen Zeitraum, solange kein Beginn eingestellt ist): " + join(ohneUms) + ".");
 
     for (int i = 0; i < diag.size(); i++)
     {
@@ -336,7 +344,11 @@ public class CockpitDaten
       if (i > 0)
         sb.append(',');
       sb.append("{\"id\":").append(c.id).append(",\"name\":").append(q(c.name)).append(",\"typ\":").append(q(c.typ));
-      sb.append(",\"bank\":").append(q(c.bank)).append(",\"aktuell\":").append(n(c.aktuell)).append('}');
+      sb.append(",\"bank\":").append(q(c.bank)).append(",\"aktuell\":").append(n(c.aktuell));
+      // Beginn: Tag des ersten Umsatzes (Depots haben ihre eigene Reihe und brauchen keinen)
+      if (c.reihe == null && !c.buchungen.isEmpty())
+        sb.append(",\"beginn\":").append(q(df.format(c.buchungen.get(0).datum)));
+      sb.append('}');
     }
     sb.append(']');
 

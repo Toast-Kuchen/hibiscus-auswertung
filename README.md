@@ -28,6 +28,14 @@ Anpassung an die Fensterbreite (Patch zu 0.4):
 - **Buchungsliste:** Breiter auf großen Fenstern (bis 820 Pixel). Bei schmalen Fenstern stehen Kategorie und Konto als kleine Zeile unter dem Empfänger.
 - Technik: Die Karten messen ihre eigene Breite (CSS Container Queries). Ein sehr alter eingebetteter Browser ohne diese Funktion zeigt alle Spalten und scrollt wie vorher.
 
+### Beginn eines Kontos (Patch zu 0.4)
+
+Ein Konto zählt in der Vermögensentwicklung erst ab seinem ersten Umsatz. Davor wird es nicht mehr mit dem Anfangssaldo zurückgeschrieben, sodass z. B. ein Darlehen, das erst später abgeschlossen wurde, nicht schon Jahre früher als Verbindlichkeit erscheint.
+
+- In der Karte "Konten" steht unter jedem Namen, ab wann das Konto zählt. Über "ändern" lässt sich ein eigenes Datum setzen, "Von Anfang an" rechnet das Konto über den ganzen Zeitraum, "Automatisch" geht zurück zum ersten Umsatz.
+- Konten ganz ohne Umsätze gelten für den ganzen Zeitraum (ihr aktueller Saldo ist alles, was bekannt ist). Sie stehen in den Hinweisen unten, damit man ihren Beginn bei Bedarf einstellen kann.
+- Die Einstellung wird wie die Filter gemerkt. Depots haben ihre eigenen Stände und brauchen keinen Beginn.
+
 Neu in 0.4:
 
 - **Depots in der Vermögensentwicklung:** Das Cockpit liest die gespeicherten Depotstände des Plugins Hibiscus-Depot (Tabellen `hibdepot_stand` und `hibdepot_depot` in derselben Hibiscus-Datenbank, nur lesend) und zeigt jedes Depot als eigenes Konto der Gruppe "Depots". Damit steht der Depotwert in der Vermögensentwicklung (Monatsenden und frei gewählte Zeiträume), in der Konten-Tabelle und in der Kontoauswahl, wo sich jedes Depot einzeln ein- und ausschalten lässt.
