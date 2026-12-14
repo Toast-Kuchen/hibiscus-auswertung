@@ -223,8 +223,8 @@ const monthSpan = (from, to) => { const a = parse(from), b = parse(to); return (
 
 /* ---------- Daten & Zustand ---------- */
 let DATA, CATS = new Map(), KIDS = new Map(), ACCS = [], ACCMAP = new Map(), SAL = new Map(), B = [], LAST = null;
-const TYP = { GIRO: 'Girokonten', SPAR: 'Sparkonten', KREDITKARTE: 'Kreditkarten', DARLEHEN: 'Darlehen', WERTPAPIERDEPOT: 'Depots' };
-const TYPORDER = ['GIRO', 'SPAR', 'KREDITKARTE', 'DARLEHEN', 'WERTPAPIERDEPOT'];
+const TYP = { GIRO: 'Girokonten', SPAR: 'Sparkonten', KREDITKARTE: 'Kreditkarten', DARLEHEN: 'Darlehen', WERTPAPIERDEPOT: 'Depots', DEPOTBARGELD: 'Depot-Bargeld' };
+const TYPORDER = ['GIRO', 'SPAR', 'KREDITKARTE', 'DARLEHEN', 'WERTPAPIERDEPOT', 'DEPOTBARGELD'];
 const LIAB = new Set(['DARLEHEN', 'KREDITKARTE']);
 const PRESETS = [['l12', 'Letzte 12 Monate'], ['ytd', 'Dieses Jahr (bis heute)'], ['ly', 'Letztes Jahr'], ['l6', 'Letzte 6 Monate'], ['lq', 'Letztes Quartal'], ['tm', 'Dieser Monat'], ['all', 'Gesamter Zeitraum'], ['custom', 'Benutzerdefiniert …']];
 const state = { preset: 'l12', from: null, to: null, cmp: 'prev', acc: new Set(), cat: new Set(), level: 'parent', mode: 'A', views: { A: 'chart', C: 'chart', D: 'bars' }, open: new Set(), sort: { k: 'cur', d: -1 }, start: {}, editStart: null };
@@ -422,7 +422,7 @@ function renderA(ctx) {
 /* ---------- B: Konten ---------- */
 // Zeile unter dem Kontonamen: ab wann das Konto zaehlt, mit Moeglichkeit zur Aenderung (nicht bei Depots, die haben ihre Staende)
 function startLine(a) {
-  if (a.typ === 'WERTPAPIERDEPOT') return null;
+  if (a.typ === 'WERTPAPIERDEPOT' || a.typ === 'DEPOTBARGELD') return null;
   const o = state.start[a.id], b = startOf(a);
   const txt = o === 'all' ? 'zählt von Anfang an' : o ? 'zählt ab ' + fd(o) + ' (eingestellt)' : b ? 'zählt ab ' + fd(b) + ' (erster Umsatz)' : 'ohne Umsätze, zählt von Anfang an';
   const set = v => { if (v) state.start[a.id] = v; else delete state.start[a.id]; render(); };

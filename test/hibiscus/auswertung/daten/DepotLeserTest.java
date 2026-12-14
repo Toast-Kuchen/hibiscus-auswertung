@@ -141,6 +141,63 @@ public class DepotLeserTest
     DepotReihe.Ergebnis r = DepotReihe.berechne(nachtrag.get(1).getStaende(), LocalDate.parse("2026-03-15"));
     pruefe("Reihe aus gelesenen Staenden: Zwischenwert 07.03.", Math.abs(r.getWerte().get(r.getTage().indexOf(LocalDate.parse("2026-03-07"))).doubleValue() - 1040.3d) < 0.01);
 
+    // ---- Bargeld: aeltere Tabelle ohne die Spalte bargeld, dann mit der Spalte (Depot-Plugin ab 0.25)
+    DepotLeser.Depot altD7 = mit.get(1);
+    pruefe("Tabelle ohne Spalte bargeld: kein getrenntes Bargeld, alles Depot", !altD7.hatBargeld() && altD7.getAnzahlOhneBargeldAngabe() == 3
+        && altD7.getBargeldStaende().size() == 3 && altD7.getBargeldStaende().get(0).getSumme() == 0d && Math.abs(altD7.getStaende().get(0).getSumme() - 1000.5d) < 0.001);
+    st.executeUpdate("alter table hibdepot_stand add column bargeld decimal(24,6)");
+    st.executeUpdate("update hibdepot_stand set bargeld = 0 where id = 'a2'");
+    stand(c, "a7", 7, "2026-03-05", "2026-03-05 18:00:00", "FinTS", "EUR", "900");
+    st.executeUpdate("update hibdepot_stand set bargeld = 100.25 where id = 'a7'");
+    List<DepotLeser.Depot> bar = DepotLeser.lese(abfrage(c));
+    DepotLeser.Depot b7 = bar.get(1);
+    pruefe("Bargeld: Depot und Bargeld haben dieselben Tage", b7.getStaende().size() == 3 && b7.getBargeldStaende().size() == 3
+        && b7.getStaende().get(0).getTag().equals(b7.getBargeldStaende().get(0).getTag()) && b7.getStaende().get(2).getTag().equals(b7.getBargeldStaende().get(2).getTag()));
+    pruefe("Bargeld: der spaetere Stand desselben Tages (mit Bargeld) ersetzt den frueheren (ohne) in beiden Reihen",
+        Math.abs(b7.getStaende().get(0).getSumme() - 799.75d) < 0.001 && Math.abs(b7.getBargeldStaende().get(0).getSumme() - 100.25d) < 0.001);
+    pruefe("Bargeld: Nachtrag mit 0 Bargeld ist ganz Depot, bleibt rechnerisch", Math.abs(b7.getStaende().get(1).getSumme() - 1100d) < 0.001
+        && b7.getStaende().get(1).isRechnerisch() && b7.getBargeldStaende().get(1).isRechnerisch() && b7.getBargeldStaende().get(1).getSumme() == 0d);
+    pruefe("Bargeld: Stand von Hand ohne Angabe: ganze Summe im Depot, Bargeld 0, gezaehlt", Math.abs(b7.getStaende().get(2).getSumme() - 1200d) < 0.001
+        && b7.getBargeldStaende().get(2).getSumme() == 0d && b7.getAnzahlOhneBargeldAngabe() == 1);
+    pruefe("Bargeld: Depot 7 hat Bargeld, der Platzhalter ohne Angabe nicht", b7.hatBargeld() && !bar.get(0).hatBargeld() && bar.get(0).getAnzahlOhneBargeldAngabe() == 1);
+    // Depot und Bargeld ergeben an jedem Tag die gespeicherte Summe (1000.50 minus 100.25 ist 900; hier gilt der Stand a7 mit 900 am 05.03.)
+    List<DepotReihe.Stand> gesamt = new ArrayList<DepotReihe.Stand>();
+    gesamt.add(new DepotReihe.Stand(LocalDate.parse("2026-03-05"), 900d, false));
+    gesamt.add(new DepotReihe.Stand(LocalDate.parse("2026-03-10"), 1100d, true));
+    gesamt.add(new DepotReihe.Stand(LocalDate.parse("2026-03-15"), 1200d, false));
+    LocalDate heute = LocalDate.parse("2026-03-20");
+    DepotReihe.Ergebnis rg = DepotReihe.berechne(gesamt, heute);
+    DepotReihe.Ergebnis rd = DepotReihe.berechne(b7.getStaende(), heute);
+    DepotReihe.Ergebnis rb = DepotReihe.berechne(b7.getBargeldStaende(), heute);
+    boolean summeGleich = rg.getTage().equals(rd.getTage()) && rg.getTage().equals(rb.getTage());
+    for (int i = 0; summeGleich && i < rg.getTage().size(); i++)
+      summeGleich &= Math.abs(rg.getWerte().get(i).doubleValue() - rd.getWerte().get(i).doubleValue() - rb.getWerte().get(i).doubleValue()) < 0.011;
+    pruefe("Bargeld: Depot plus Bargeld ergeben an jedem Tag die gespeicherte Summe", summeGleich && rg.getTage().size() > 15);
+    pruefe("Bargeld: Zwischenwert des Bargelds am 07.03. liegt zwischen 100.25 und 0", rb.getWerte().get(rb.getTage().indexOf(LocalDate.parse("2026-03-07"))).doubleValue() > 0d
+        && rb.getWerte().get(rb.getTage().indexOf(LocalDate.parse("2026-03-07"))).doubleValue() < 100.25d);
+    // Ein Depot, dessen Staende alle die Angabe "Bargeld 0" haben (nur Papiere), bekommt kein Bargeld-Konto und hat keine Staende ohne Angabe
+    stand(c, "d1", 11, "2026-05-01", "2026-05-01 12:00:00", "FinTS", "EUR", "500");
+    stand(c, "d2", 11, "2026-05-02", "2026-05-02 12:00:00", "FinTS", "EUR", "510");
+    st.executeUpdate("update hibdepot_stand set bargeld = 0 where konto_id = 11");
+    DepotLeser.Depot d11 = null;
+    for (DepotLeser.Depot dd : DepotLeser.lese(abfrage(c)))
+      if (dd.getNummer() == 11)
+        d11 = dd;
+    pruefe("Bargeld: nur Angaben mit 0 ergeben kein Bargeld-Konto", d11 != null && !d11.hatBargeld() && d11.getAnzahlOhneBargeldAngabe() == 0
+        && d11.getStaende().size() == 2 && Math.abs(d11.getStaende().get(1).getSumme() - 510d) < 0.001);
+    // Kontonummern: eigene Bereiche, nichts doppelt, kein Konto von Hibiscus
+    java.util.Set<Integer> nummern = new java.util.HashSet<Integer>();
+    int[] depots = { 0, 7, 12, -1, -2, -3 };
+    boolean frei = true;
+    for (int dn : depots)
+    {
+      frei &= nummern.add(Integer.valueOf(DepotLeser.kontoNummer(dn, false)));
+      frei &= nummern.add(Integer.valueOf(DepotLeser.kontoNummer(dn, true)));
+    }
+    pruefe("Bargeld: Kontonummern von Depot und Bargeld sind verschieden und liegen ueber 1000000", frei && nummern.size() == 12
+        && DepotLeser.kontoNummer(7, false) == 1000007 && DepotLeser.kontoNummer(7, true) == 2000007
+        && DepotLeser.kontoNummer(-2, false) == 1500002 && DepotLeser.kontoNummer(-2, true) == 2500002);
+
     st.close();
     c.close();
     System.out.println(fehler == 0 ? "DepotLeserTest: alles in Ordnung" : "DepotLeserTest: " + fehler + " Fehler");

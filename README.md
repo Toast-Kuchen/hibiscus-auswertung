@@ -6,7 +6,7 @@ Ziel: Quicken-ähnliche Auswertungen (Einnahmen/Ausgaben je Monat, Vermögensent
 
 ## Stand
 
-Version 0.4: Das Cockpit liest **echte Daten aus der Hibiscus-Datenbank** (nur lesend, es wird nichts verändert). Neu in 0.4: Die Depotstände des Schwester-Plugins Hibiscus-Depot erscheinen in der Vermögensentwicklung und in der Kontoauswahl (siehe unten). Neu in 0.3: Kategorien in beliebiger Tiefe, Kreisdiagramm, Drilldown-Fenster, gemerkte Filter und ein Icon im Navigationsbaum. Die Daten bleiben auf dem eigenen Rechner; die erzeugte Seite liegt im Arbeitsordner des Plugins (`cockpit/cockpit.html`) und wird bei jedem Öffnen neu geschrieben.
+Version 0.5: Das Bargeld der Depots steht als eigenes Konto je Depot im Cockpit (siehe "Neu in 0.5"). Version 0.4: Das Cockpit liest **echte Daten aus der Hibiscus-Datenbank** (nur lesend, es wird nichts verändert). Neu in 0.4: Die Depotstände des Schwester-Plugins Hibiscus-Depot erscheinen in der Vermögensentwicklung und in der Kontoauswahl (siehe unten). Neu in 0.3: Kategorien in beliebiger Tiefe, Kreisdiagramm, Drilldown-Fenster, gemerkte Filter und ein Icon im Navigationsbaum. Die Daten bleiben auf dem eigenen Rechner; die erzeugte Seite liegt im Arbeitsordner des Plugins (`cockpit/cockpit.html`) und wird bei jedem Öffnen neu geschrieben.
 
 Regeln bei der Datenübernahme:
 
@@ -35,6 +35,13 @@ Ein Konto zählt in der Vermögensentwicklung erst ab seinem ersten Umsatz. Davo
 - In der Karte "Konten" steht unter jedem Namen, ab wann das Konto zählt. Über "ändern" lässt sich ein eigenes Datum setzen, "Von Anfang an" rechnet das Konto über den ganzen Zeitraum, "Automatisch" geht zurück zum ersten Umsatz.
 - Konten ganz ohne Umsätze gelten für den ganzen Zeitraum (ihr aktueller Saldo ist alles, was bekannt ist). Sie stehen in den Hinweisen unten, damit man ihren Beginn bei Bedarf einstellen kann.
 - Die Einstellung wird wie die Filter gemerkt. Depots haben ihre eigenen Stände und brauchen keinen Beginn.
+
+Neu in 0.5:
+
+- **Depot-Bargeld als eigenes Konto:** Hat ein Depot Bargeld (Verrechnungskonto bei Trade Republic, Guthaben bei Bitpanda, Bargeld und Abgrenzungen bei Interactive Brokers), steht es im Cockpit getrennt: das Depot (z. B. "Trade Republic") enthält nur die Papiere, daneben gibt es das Konto "Trade Republic Bargeld" in der Gruppe "Depot-Bargeld". Beide lassen sich in der Kontoauswahl einzeln ein- und ausschalten; neu angelegte stehen zunächst auf "an", damit das Vermögen wie bisher vollständig ist.
+- **Summe bleibt gleich:** Depot und Bargeld ergeben an jedem Tag zusammen die gespeicherte Depotsumme, also dasselbe Vermögen wie vor 0.5; es ist nur aufgeteilt.
+- **Voraussetzung:** Hibiscus-Depot ab Version 0.25 (speichert je Stand, wie viel davon Bargeld ist; ältere Stände füllt das Plugin beim Start nach). Bei einer älteren Version oder bei Ständen ohne Angabe (von Hand eingetragen, Bericht nur mit Summe) gibt es kein getrenntes Bargeld, die ganze Summe zählt zum Depot, und ein Hinweis nennt die Zahl.
+- Zwischen zwei Ständen wird das Bargeld wie das Depot linear interpoliert.
 
 Neu in 0.4:
 

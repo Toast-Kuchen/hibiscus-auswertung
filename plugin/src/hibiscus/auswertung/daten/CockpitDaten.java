@@ -40,6 +40,8 @@ import de.willuhn.logging.Logger;
  * - Deaktivierte Konten fehlen ganz. Depotkonten (Wertpapier- und Fondsdepots) von Hibiscus werden ausgelassen, ebenso vom Depot-Viewer erzeugte Umsaetze.
  * - Die Depotstaende des Depot-Plugins (Tabellen hibdepot_*) kommen als Pseudo-Konten vom Typ WERTPAPIERDEPOT hinzu,
  *   nur mit Salden (Vermoegensentwicklung), ohne Buchungen. Zwischen zwei Staenden wird linear interpoliert.
+ * - Das Bargeld eines Depots (Verrechnungskonto, Guthaben) ist ein eigenes Pseudo-Konto vom Typ DEPOTBARGELD ("<Depot> Bargeld"); das
+ *   Depot selbst zaehlt nur die Papiere. Beide zusammen ergeben die gespeicherte Summe.
  * - Die Kategorie eines Umsatzes ist die, die Hibiscus selbst anzeigt (feste Zuordnung oder Suchmuster).
  * - Kategorien, die in Hibiscus von Auswertungen ausgeschlossen sind, zaehlen als Umbuchung.
  * - Umsaetze ohne Kategorie erscheinen in den Pseudo-Kategorien "Nicht zugeordnet".
@@ -514,7 +516,7 @@ public class CockpitDaten
 
       Kto c = new Kto();
       // eigene Nummernbereiche, damit keine Nummer eines Hibiscus-Kontos getroffen wird
-      c.id = d.getNummer() >= 0 ? 1000000 + d.getNummer() : 1500000 - d.getNummer();
+      c.id = DepotLeser.kontoNummer(d.getNummer(), false);
       c.name = d.getName();
       c.typ = "WERTPAPIERDEPOT";
       c.bank = d.getBank();
@@ -522,6 +524,28 @@ public class CockpitDaten
       c.reihe = r;
       konten.add(c);
       angehaengt++;
+
+      // Das Bargeld des Depots (Verrechnungskonto, Guthaben) ist ein eigenes Konto, damit es sich im Filter ab- und anwaehlen laesst.
+      // Depot und Bargeld ergeben an jedem Tag zusammen die gespeicherte Summe.
+      if (d.hatBargeld())
+      {
+        DepotReihe.Ergebnis rb = DepotReihe.berechne(d.getBargeldStaende(), heute);
+        if (rb != null)
+        {
+          Kto b = new Kto();
+          b.id = DepotLeser.kontoNummer(d.getNummer(), true);
+          b.name = d.getName() + " Bargeld";
+          b.typ = "DEPOTBARGELD";
+          b.bank = d.getBank();
+          b.aktuell = rb.getLetzterWert();
+          b.reihe = rb;
+          konten.add(b);
+          String hb = "Depot " + d.getName() + ": Das Bargeld steht getrennt im Konto \u201e" + b.name + "\u201c; das Depot selbst enth\u00e4lt nur die Papiere.";
+          if (d.getAnzahlOhneBargeldAngabe() > 0)
+            hb += " " + d.getAnzahlOhneBargeldAngabe() + " St\u00e4nde haben keine Angabe zum Bargeld (Stand von Hand oder alter Bericht); sie z\u00e4hlen mit der ganzen Summe zum Depot.";
+          hinweise.add(hb);
+        }
+      }
 
       String text = "Depot " + d.getName() + ": " + r.getAnzahlStaende() + " gespeicherte St\u00e4nde vom "
           + anzeige.format(java.sql.Date.valueOf(r.getErster())) + " bis " + anzeige.format(java.sql.Date.valueOf(r.getLetzter()));

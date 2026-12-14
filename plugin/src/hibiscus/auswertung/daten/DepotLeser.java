@@ -35,6 +35,10 @@ public class DepotLeser
     private String name;
     private String bank = "";
     private final List<DepotReihe.Stand> staende = new ArrayList<DepotReihe.Stand>();
+    private final List<DepotReihe.Stand> bargeldStaende = new ArrayList<DepotReihe.Stand>();
+    private final List<Boolean> bargeldAngabe = new ArrayList<Boolean>();
+    private boolean bargeldVorhanden = false;
+    private int anzahlOhneBargeldAngabe = 0;
     private int anzahlFremdeWaehrung = 0;
     private String fremdeWaehrung = null;
 
@@ -62,10 +66,28 @@ public class DepotLeser
       return this.bank;
     }
 
-    /** @return die Euro-Staende, aufsteigend nach Tag, je Tag einer. */
+    /** @return die Euro-Staende ohne das Bargeld, aufsteigend nach Tag, je Tag einer. Ohne Angabe zum Bargeld ist es die ganze Summe. */
     public List<DepotReihe.Stand> getStaende()
     {
       return this.staende;
+    }
+
+    /** @return das Bargeld zu denselben Tagen wie {@link #getStaende()}; ohne Angabe zum Bargeld 0. */
+    public List<DepotReihe.Stand> getBargeldStaende()
+    {
+      return this.bargeldStaende;
+    }
+
+    /** @return true, wenn das Depot Bargeld hat (mindestens ein Stand mit einer Angabe ungleich 0): Dann gibt es ein eigenes Konto dafuer. */
+    public boolean hatBargeld()
+    {
+      return this.bargeldVorhanden;
+    }
+
+    /** @return wie viele Staende keine Angabe zum Bargeld haben; sie zaehlen mit ihrer ganzen Summe zum Depot. */
+    public int getAnzahlOhneBargeldAngabe()
+    {
+      return this.anzahlOhneBargeldAngabe;
     }
 
     /** @return wie viele Staende in einer anderen Waehrung als Euro waren und deshalb fehlen. */
@@ -79,6 +101,19 @@ public class DepotLeser
     {
       return this.fremdeWaehrung;
     }
+  }
+
+  /**
+   * Die Kontonummer, unter der das Cockpit ein Depot oder dessen Bargeld fuehrt. Die Bereiche sind eigene, damit keine Nummer eines
+   * Hibiscus-Kontos getroffen wird: Depots 1000000 aufwaerts (Platzhalter mit negativer Nummer ab 1500001), Bargeld 2000000 und 2500001.
+   * @param depotNummer die Nummer des Depots im Depot-Plugin (Hibiscus-Konto oder Platzhalter, dann negativ).
+   * @param bargeld true fuer das Konto mit dem Bargeld des Depots, false fuer das Depot selbst.
+   * @return die Kontonummer.
+   */
+  public static int kontoNummer(int depotNummer, boolean bargeld)
+  {
+    int basis = bargeld ? 2000000 : 1000000;
+    return depotNummer >= 0 ? basis + depotNummer : basis + 500000 - depotNummer;
   }
 
   /**
@@ -103,7 +138,18 @@ public class DepotLeser
   {
     Map<Integer, Depot> depots = new LinkedHashMap<Integer, Depot>();
 
-    List<Object[]> rows = abfrage.zeilen("select konto_id, tag, summe, waehrung, quelle from hibdepot_stand order by konto_id, tag, abgerufen");
+    // Ab Version 0.25 des Depot-Plugins hat jeder Stand eine Spalte bargeld; aeltere Tabellen haben sie nicht, dann gibt es kein getrenntes Bargeld.
+    List<Object[]> rows;
+    boolean mitBargeld = true;
+    try
+    {
+      rows = abfrage.zeilen("select konto_id, tag, summe, waehrung, quelle, bargeld from hibdepot_stand order by konto_id, tag, abgerufen");
+    }
+    catch (Exception e)
+    {
+      mitBargeld = false;
+      rows = abfrage.zeilen("select konto_id, tag, summe, waehrung, quelle from hibdepot_stand order by konto_id, tag, abgerufen");
+    }
     for (Object[] r : rows)
     {
       if (r[0] == null || r[1] == null || r[2] == null)
@@ -134,15 +180,30 @@ public class DepotLeser
       {
         continue;
       }
-      double summe = new BigDecimal(r[2].toString()).doubleValue();
+      BigDecimal gesamt = new BigDecimal(r[2].toString());
+      // Das Bargeld ist der Teil der Summe, der nicht in Papieren steckt. Ohne Angabe (Stand von Hand, Bericht nur mit Summe, aeltere
+      // Version des Depot-Plugins) ist nichts zu trennen, und die ganze Summe gehoert zum Depot.
+      BigDecimal bargeld = mitBargeld && r.length > 5 && r[5] != null ? new BigDecimal(r[5].toString()) : null;
+      double summe = (bargeld != null ? gesamt.subtract(bargeld) : gesamt).doubleValue();
+      double bar = bargeld != null ? bargeld.doubleValue() : 0d;
       boolean rechnerisch = "Nachtrag".equals(r[4] == null ? null : r[4].toString());
       // je Tag ein Stand: der spaetere (neuere Abruf) ersetzt den fruehen
       int n = d.staende.size();
       DepotReihe.Stand neu = new DepotReihe.Stand(tag, summe, rechnerisch);
+      DepotReihe.Stand neuBar = new DepotReihe.Stand(tag, bar, rechnerisch);
+      Boolean angabe = Boolean.valueOf(bargeld != null);
       if (n > 0 && d.staende.get(n - 1).getTag().equals(tag))
+      {
         d.staende.set(n - 1, neu);
+        d.bargeldStaende.set(n - 1, neuBar);
+        d.bargeldAngabe.set(n - 1, angabe);
+      }
       else
+      {
         d.staende.add(neu);
+        d.bargeldStaende.add(neuBar);
+        d.bargeldAngabe.add(angabe);
+      }
     }
 
     // Namen aus der Depot-Tabelle; fehlt sie oder ein Eintrag, bleibt "Depot <Nummer>"
@@ -170,8 +231,16 @@ public class DepotLeser
     List<Depot> result = new ArrayList<Depot>();
     for (Depot d : depots.values())
     {
-      if (d.staende.size() > 0)
-        result.add(d);
+      if (d.staende.size() == 0)
+        continue;
+      for (int i = 0; i < d.staende.size(); i++)
+      {
+        if (!d.bargeldAngabe.get(i).booleanValue())
+          d.anzahlOhneBargeldAngabe++;
+        else if (d.bargeldStaende.get(i).getSumme() != 0d)
+          d.bargeldVorhanden = true;
+      }
+      result.add(d);
     }
     java.util.Collections.sort(result, new java.util.Comparator<Depot>()
     {
