@@ -223,7 +223,7 @@ const monthSpan = (from, to) => { const a = parse(from), b = parse(to); return (
 
 /* ---------- Daten & Zustand ---------- */
 let DATA, CATS = new Map(), KIDS = new Map(), ACCS = [], ACCMAP = new Map(), SAL = new Map(), B = [], LAST = null;
-const TYP = { GIRO: 'Girokonten', SPAR: 'Sparkonten', KREDITKARTE: 'Kreditkarten', DARLEHEN: 'Darlehen', WERTPAPIERDEPOT: 'Depots', DEPOTBARGELD: 'Depot-Bargeld' };
+const TYP = { GIRO: 'Girokonten', SPAR: 'Sparkonten', KREDITKARTE: 'Kreditkarten', DARLEHEN: 'Darlehen', WERTPAPIERDEPOT: 'Depots', DEPOTBARGELD: 'Depot-Cash' };
 const TYPORDER = ['GIRO', 'SPAR', 'KREDITKARTE', 'DARLEHEN', 'WERTPAPIERDEPOT', 'DEPOTBARGELD'];
 const LIAB = new Set(['DARLEHEN', 'KREDITKARTE']);
 const PRESETS = [['l12', 'Letzte 12 Monate'], ['ytd', 'Dieses Jahr (bis heute)'], ['ly', 'Letztes Jahr'], ['l6', 'Letzte 6 Monate'], ['lq', 'Letztes Quartal'], ['tm', 'Dieser Monat'], ['all', 'Gesamter Zeitraum'], ['custom', 'Benutzerdefiniert …']];

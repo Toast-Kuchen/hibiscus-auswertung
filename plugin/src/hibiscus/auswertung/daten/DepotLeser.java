@@ -117,6 +117,16 @@ public class DepotLeser
   }
 
   /**
+   * Der Name des Kontos, unter dem das Cockpit das Cash eines Depots fuehrt, zum Beispiel "Trade Republic Cash".
+   * @param depotName der Name des Depots.
+   * @return der Name des Cash-Kontos.
+   */
+  public static String cashKontoName(String depotName)
+  {
+    return depotName + " Cash";
+  }
+
+  /**
    * Liest alle Depots, die mindestens einen Stand haben.
    * @param abfrage die Datenbankabfrage.
    * @return die Depots, aufsteigend nach Nummer; leer, wenn es keine Staende gibt.

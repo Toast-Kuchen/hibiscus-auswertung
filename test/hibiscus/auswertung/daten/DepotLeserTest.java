@@ -198,6 +198,9 @@ public class DepotLeserTest
         && DepotLeser.kontoNummer(7, false) == 1000007 && DepotLeser.kontoNummer(7, true) == 2000007
         && DepotLeser.kontoNummer(-2, false) == 1500002 && DepotLeser.kontoNummer(-2, true) == 2500002);
 
+    pruefe("Cash: das Konto fuer das Cash eines Depots heisst \"<Depot> Cash\"", "Trade Republic Cash".equals(DepotLeser.cashKontoName("Trade Republic"))
+        && "Interactive Brokers Cash".equals(DepotLeser.cashKontoName("Interactive Brokers")) && "Bitpanda Cash".equals(DepotLeser.cashKontoName("Bitpanda")));
+
     st.close();
     c.close();
     System.out.println(fehler == 0 ? "DepotLeserTest: alles in Ordnung" : "DepotLeserTest: " + fehler + " Fehler");

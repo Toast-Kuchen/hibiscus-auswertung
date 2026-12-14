@@ -40,7 +40,7 @@ import de.willuhn.logging.Logger;
  * - Deaktivierte Konten fehlen ganz. Depotkonten (Wertpapier- und Fondsdepots) von Hibiscus werden ausgelassen, ebenso vom Depot-Viewer erzeugte Umsaetze.
  * - Die Depotstaende des Depot-Plugins (Tabellen hibdepot_*) kommen als Pseudo-Konten vom Typ WERTPAPIERDEPOT hinzu,
  *   nur mit Salden (Vermoegensentwicklung), ohne Buchungen. Zwischen zwei Staenden wird linear interpoliert.
- * - Das Bargeld eines Depots (Verrechnungskonto, Guthaben) ist ein eigenes Pseudo-Konto vom Typ DEPOTBARGELD ("<Depot> Bargeld"); das
+ * - Das Bargeld eines Depots (Verrechnungskonto, Guthaben) ist ein eigenes Pseudo-Konto vom Typ DEPOTBARGELD ("<Depot> Cash"); das
  *   Depot selbst zaehlt nur die Papiere. Beide zusammen ergeben die gespeicherte Summe.
  * - Die Kategorie eines Umsatzes ist die, die Hibiscus selbst anzeigt (feste Zuordnung oder Suchmuster).
  * - Kategorien, die in Hibiscus von Auswertungen ausgeschlossen sind, zaehlen als Umbuchung.
@@ -534,15 +534,15 @@ public class CockpitDaten
         {
           Kto b = new Kto();
           b.id = DepotLeser.kontoNummer(d.getNummer(), true);
-          b.name = d.getName() + " Bargeld";
+          b.name = DepotLeser.cashKontoName(d.getName());
           b.typ = "DEPOTBARGELD";
           b.bank = d.getBank();
           b.aktuell = rb.getLetzterWert();
           b.reihe = rb;
           konten.add(b);
-          String hb = "Depot " + d.getName() + ": Das Bargeld steht getrennt im Konto \u201e" + b.name + "\u201c; das Depot selbst enth\u00e4lt nur die Papiere.";
+          String hb = "Depot " + d.getName() + ": Das Cash steht getrennt im Konto \u201e" + b.name + "\u201c; das Depot selbst enth\u00e4lt nur die Papiere.";
           if (d.getAnzahlOhneBargeldAngabe() > 0)
-            hb += " " + d.getAnzahlOhneBargeldAngabe() + " St\u00e4nde haben keine Angabe zum Bargeld (Stand von Hand oder alter Bericht); sie z\u00e4hlen mit der ganzen Summe zum Depot.";
+            hb += " " + d.getAnzahlOhneBargeldAngabe() + " St\u00e4nde haben keine Angabe zum Cash (Stand von Hand oder alter Bericht); sie z\u00e4hlen mit der ganzen Summe zum Depot.";
           hinweise.add(hb);
         }
       }
