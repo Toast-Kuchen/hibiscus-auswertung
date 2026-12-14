@@ -76,6 +76,8 @@ public class CockpitDaten
     String zweck;
     Integer kat;
     boolean umbuchung;
+    /** Name der Kategorie, wenn die Buchung wegen dieser Kategorie als Umbuchung gilt (von Auswertungen ausgeschlossen), sonst null. */
+    String ukat;
     /** Nur bei Buchungen auf einem Cash-Konto: EINZAHLUNG, AUSZAHLUNG, KAUF oder VERKAUF (Umbuchungen), sonst null. */
     String art;
   }
@@ -227,6 +229,7 @@ public class CockpitDaten
         if (k != null && k.skip)
         {
           b.umbuchung = true;
+          b.ukat = k.name;
           anzUmbuchung++;
         }
         else if (k != null)
@@ -470,6 +473,8 @@ public class CockpitDaten
         sb.append(",\"umbuchung\":").append(b.umbuchung ? 1 : 0).append(",\"id\":").append(b.id);
         if (b.art != null)
           sb.append(",\"art\":").append(q(b.art));
+        if (b.ukat != null)
+          sb.append(",\"ukat\":").append(q(b.ukat));
         sb.append('}');
       }
     }
@@ -557,7 +562,20 @@ public class CockpitDaten
       // Depot und Bargeld ergeben an jedem Tag zusammen die gespeicherte Summe.
       if (d.hatBargeld())
       {
-        DepotReihe.Ergebnis rb = DepotReihe.berechne(d.getBargeldStaende(), heute);
+        // Die Einzelbuchungen des Cash-Kontos stammen aus den CSV-Zeilen (Trade Republic, Bitpanda); andere Depots haben keine.
+        // Mit Buchungen springt das Cash nur an Buchungstagen: Zwischen zwei Staenden gilt der fruehere unveraendert (Stufen).
+        CashBuchungen.Ergebnis cb = null;
+        try
+        {
+          cb = CashBuchungen.lese(abfrage, d.getNummer(), d.getName());
+        }
+        catch (Exception ex)
+        {
+          // Depot-Plugin vor 0.19 (Tabelle der CSV-Zeilen fehlt) oder nicht lesbar: das Cash-Konto hat dann nur den Verlauf
+          Logger.info("cockpit: no cash bookings read for depot " + d.getNummer() + " (" + ex.getMessage() + ")");
+        }
+        boolean stufen = cb != null && cb.getEintraege().size() > 0;
+        DepotReihe.Ergebnis rb = DepotReihe.berechne(d.getBargeldStaende(), heute, stufen);
         if (rb != null)
         {
           Kto b = new Kto();
@@ -571,48 +589,40 @@ public class CockpitDaten
           String hb = "Depot " + d.getName() + ": Das Cash steht getrennt im Konto \u201e" + b.name + "\u201c; das Depot selbst enth\u00e4lt nur die Papiere.";
           if (d.getAnzahlOhneBargeldAngabe() > 0)
             hb += " " + d.getAnzahlOhneBargeldAngabe() + " St\u00e4nde haben keine Angabe zum Cash (Stand von Hand oder alter Bericht); sie z\u00e4hlen mit der ganzen Summe zum Depot.";
+          if (stufen)
+            hb += " Das Cash ist aus den Buchungen gerechnet und gilt zwischen zwei Buchungstagen unver\u00e4ndert (Stufen, keine Linie).";
           hinweise.add(hb);
 
-          // Die Einzelbuchungen des Cash-Kontos stammen aus den CSV-Zeilen (Trade Republic, Bitpanda); andere Depots haben keine.
-          try
+          if (stufen)
           {
-            CashBuchungen.Ergebnis cb = CashBuchungen.lese(abfrage, d.getNummer(), d.getName());
-            if (cb.getEintraege().size() > 0)
+            int lfd = 0;
+            for (CashBuchungen.Eintrag e : cb.getEintraege())
             {
-              int lfd = 0;
-              for (CashBuchungen.Eintrag e : cb.getEintraege())
+              Buchung bu = new Buchung();
+              bu.datum = java.sql.Date.valueOf(e.getTag());
+              bu.betrag = e.getBetrag();
+              bu.empfaenger = e.getEmpfaenger();
+              bu.zweck = e.getZweck();
+              if (e.istUmbuchung())
               {
-                Buchung bu = new Buchung();
-                bu.datum = java.sql.Date.valueOf(e.getTag());
-                bu.betrag = e.getBetrag();
-                bu.empfaenger = e.getEmpfaenger();
-                bu.zweck = e.getZweck();
-                if (e.istUmbuchung())
-                {
-                  bu.umbuchung = true;
-                  bu.art = e.getArt();
-                }
-                else
-                {
-                  bu.kat = Integer.valueOf(e.getKategorie());
-                  if (CashBuchungen.kategorieName(e.getKategorie()) != null)
-                    cashKategorien.add(Integer.valueOf(e.getKategorie()));
-                }
-                b.buchungen.add(bu);
-                lfd++;
+                bu.umbuchung = true;
+                bu.art = e.getArt();
               }
-              hinweise.add("Depot " + d.getName() + ": " + lfd + " Buchungen auf dem Konto \u201e" + b.name + "\u201c aus " + cb.getZeilen()
-                  + " Zeilen des CSV-Exports. Ein- und Auszahlungen, K\u00e4ufe und Verk\u00e4ufe z\u00e4hlen als Umbuchung (nicht als Einnahme oder Ausgabe; sie stehen in der Karte \u201eDepot-Cash\u201c). "
-                  + "Dividenden, Zinsen und Pr\u00e4mien sind Einnahmen, Geb\u00fchren und Steuern Ausgaben, je in eigenen Kategorien \u201eDepot-Cash: \u2026\u201c.");
-              for (java.util.Map.Entry<String, Integer> u : cb.getUnbekannt().entrySet())
-                hinweise.add("Depot " + d.getName() + ": " + u.getValue() + " Zeile(n) der Art " + u.getKey()
-                    + " kennt das Cockpit nicht; sie stehen unter \u201eNicht zugeordnet\u201c.");
+              else
+              {
+                bu.kat = Integer.valueOf(e.getKategorie());
+                if (CashBuchungen.kategorieName(e.getKategorie()) != null)
+                  cashKategorien.add(Integer.valueOf(e.getKategorie()));
+              }
+              b.buchungen.add(bu);
+              lfd++;
             }
-          }
-          catch (Exception ex)
-          {
-            // Depot-Plugin vor 0.19 (Tabelle der CSV-Zeilen fehlt) oder nicht lesbar: das Cash-Konto hat dann nur den Verlauf
-            Logger.info("cockpit: no cash bookings read for depot " + d.getNummer() + " (" + ex.getMessage() + ")");
+            hinweise.add("Depot " + d.getName() + ": " + lfd + " Buchungen auf dem Konto \u201e" + b.name + "\u201c aus " + cb.getZeilen()
+                + " Zeilen des CSV-Exports. Ein- und Auszahlungen, K\u00e4ufe und Verk\u00e4ufe z\u00e4hlen als Umbuchung (nicht als Einnahme oder Ausgabe; sie stehen in der Karte \u201eZu- und Abfl\u00fcsse\u201c). "
+                + "Dividenden, Zinsen und Pr\u00e4mien sind Einnahmen, Geb\u00fchren und Steuern Ausgaben, je in eigenen Kategorien \u201eDepot-Cash: \u2026\u201c.");
+            for (java.util.Map.Entry<String, Integer> u : cb.getUnbekannt().entrySet())
+              hinweise.add("Depot " + d.getName() + ": " + u.getValue() + " Zeile(n) der Art " + u.getKey()
+                  + " kennt das Cockpit nicht; sie stehen unter \u201eNicht zugeordnet\u201c.");
           }
         }
       }

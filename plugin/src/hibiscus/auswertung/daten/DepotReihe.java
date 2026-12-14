@@ -11,7 +11,8 @@ import java.util.List;
  *
  * Regeln:
  * - An einem Tag mit gespeichertem Stand gilt dieser Stand.
- * - Zwischen zwei Staenden wird linear nach Tagen interpoliert.
+ * - Zwischen zwei Staenden wird linear nach Tagen interpoliert; bei einer Stufenreihe (Cash, das aus Buchungen gerechnet ist)
+ *   gilt stattdessen der Stand davor unveraendert bis zum Tag des naechsten Standes.
  * - Nach dem letzten Stand gilt dieser Wert unveraendert bis heute.
  * - Vor dem ersten Stand ist nichts bekannt: Die Reihe beginnt einen Tag davor mit 0, damit das Depot dort nicht
  *   mitzaehlt. Es wird nichts rueckwaerts hochgerechnet.
@@ -132,6 +133,19 @@ public class DepotReihe
    */
   public static Ergebnis berechne(List<Stand> staende, LocalDate heute)
   {
+    return berechne(staende, heute, false);
+  }
+
+  /**
+   * Berechnet die Tagesreihe, wahlweise als Stufenreihe.
+   * @param staende die Staende, aufsteigend nach Tag, je Tag hoechstens einer; leer ergibt null.
+   * @param heute der letzte Tag der Reihe (wenn der letzte Stand aelter ist, wird er bis hierher fortgeschrieben).
+   * @param stufen true: zwischen zwei Staenden gilt der Wert des frueheren unveraendert (ein Guthaben, das nur an Buchungstagen
+   *          springt); false: lineare Interpolation (ein Depotwert, der sich laufend aendert).
+   * @return die Reihe oder null, wenn es keinen Stand gibt.
+   */
+  public static Ergebnis berechne(List<Stand> staende, LocalDate heute, boolean stufen)
+  {
     if (staende == null || staende.size() == 0)
       return null;
     Ergebnis e = new Ergebnis();
@@ -165,9 +179,14 @@ public class DepotReihe
         {
           // zwischen dem Stand davor und diesem Stand
           Stand davor = staende.get(naechster - 1);
-          long gesamt = ChronoUnit.DAYS.between(davor.tag, s.tag);
-          long bis = ChronoUnit.DAYS.between(davor.tag, d);
-          w = davor.summe + (s.summe - davor.summe) * ((double) bis / (double) gesamt);
+          if (stufen)
+            w = davor.summe;
+          else
+          {
+            long gesamt = ChronoUnit.DAYS.between(davor.tag, s.tag);
+            long bis = ChronoUnit.DAYS.between(davor.tag, d);
+            w = davor.summe + (s.summe - davor.summe) * ((double) bis / (double) gesamt);
+          }
           e.tageInterpoliert++;
         }
       }

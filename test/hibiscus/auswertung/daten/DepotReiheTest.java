@@ -101,6 +101,19 @@ public class DepotReiheTest
     DepotReihe.Ergebnis ej = DepotReihe.berechne(j, t("2027-01-10"));
     pruefe("Jahreswechsel: 31.12. = 10/20 Weg", gleich(wert(ej, "2026-12-31"), 1100d));
 
+    // Stufenreihe (Cash aus Buchungen): zwischen zwei Staenden gilt der fruehere Wert, am Tag des naechsten springt er
+    DepotReihe.Ergebnis es = DepotReihe.berechne(l, t("2026-03-20"), true);
+    pruefe("Stufen: erster Stand", gleich(wert(es, "2026-03-01"), 1000d));
+    pruefe("Stufen: Mitte bleibt beim fruehen Wert", gleich(wert(es, "2026-03-06"), 1000d));
+    pruefe("Stufen: Tag vor dem Sprung", gleich(wert(es, "2026-03-10"), 1000d));
+    pruefe("Stufen: Sprung am Tag des Standes", gleich(wert(es, "2026-03-11"), 2000d));
+    pruefe("Stufen: danach unveraendert", gleich(wert(es, "2026-03-12"), 2000d));
+    pruefe("Stufen: dritter Stand", gleich(wert(es, "2026-03-13"), 2040d));
+    pruefe("Stufen: fortgeschrieben", gleich(wert(es, "2026-03-20"), 2040d));
+    pruefe("Stufen: Beginn weiter 0 vor dem ersten Stand", gleich(es.getWerte().get(0).doubleValue(), 0d) && es.getTage().get(0).equals(t("2026-02-28")));
+    pruefe("Stufen: gleiche Zahl Tage wie linear", es.getTage().size() == e.getTage().size());
+    pruefe("Standardaufruf bleibt linear", gleich(wert(DepotReihe.berechne(l, t("2026-03-20"), false), "2026-03-06"), 1500d));
+
     System.out.println(fehler == 0 ? "DepotReiheTest: alles in Ordnung" : "DepotReiheTest: " + fehler + " Fehler");
     if (fehler > 0)
       System.exit(1);

@@ -65,7 +65,7 @@ th{font-weight:600;color:var(--ink2);font-size:12px;position:sticky;top:0;backgr
 th:first-child,td:first-child{text-align:left}
 th button{font:inherit;font-weight:600;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 tr.grp td{font-weight:600;background:var(--hover);border-bottom:0}tr.tot td{font-weight:600;border-top:1px solid var(--axis)}
-tr.dim{opacity:.45}tr.acc{cursor:pointer}tr.acc:hover td{background:var(--hover)}
+tr.dim{opacity:.45}td.bad{color:var(--s2);font-weight:600}.sub2{font-weight:600;margin:16px 0 2px}tr.acc{cursor:pointer}tr.acc:hover td{background:var(--hover)}
 .scroll{overflow:auto;max-width:100%}.scroll.tall{max-height:360px}
 .pv th:first-child,.pv td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;min-width:190px;max-width:300px;overflow:hidden;text-overflow:ellipsis}
 @container (max-width:1120px){.pv th,.pv td{padding:5px 5px}.pv th:first-child,.pv td:first-child{min-width:150px;max-width:220px}}
@@ -159,10 +159,10 @@ svg text.pl{fill:#fff;font-weight:600;font-size:11px;pointer-events:none}svg tex
       <div class="legend" id="legD"></div><div id="bodyD"></div><div class="scroll tall" id="tblD" style="margin-top:10px"></div>
     </section>
     <section class="card" id="cardF" aria-labelledby="hF" hidden>
-      <div class="ch"><div><h2 id="hF">Depot-Cash: Zu- und Abflüsse</h2><p class="hint" id="hintF"></p></div>
-        <div class="tools"><div class="seg" id="segCash"><button type="button" data-v="GELD" aria-pressed="true">Ein- und Auszahlungen</button><button type="button" data-v="HANDEL" aria-pressed="false">Käufe und Verkäufe</button></div>
+      <div class="ch"><div><h2 id="hF">Zu- und Abflüsse</h2><p class="hint" id="hintF"></p></div>
+        <div class="tools"><div class="seg" id="segCash"><button type="button" data-v="ALLE" aria-pressed="true">Alle Buchungen</button><button type="button" data-v="GELD" aria-pressed="false">Ein- und Auszahlungen</button><button type="button" data-v="HANDEL" aria-pressed="false">Käufe und Verkäufe</button></div>
         <div class="seg" data-card="F"><button type="button" data-v="chart" aria-pressed="true">Diagramm</button><button type="button" data-v="table" aria-pressed="false">Tabelle</button></div></div></div>
-      <div class="legend" id="legF"></div><div id="bodyF"></div>
+      <div class="legend" id="legF"></div><div id="bodyF"></div><div id="abgF"></div>
     </section>
     <section class="card" id="cardE" aria-labelledby="hE">
       <div class="ch"><div><h2 id="hE">Monatsübersicht nach Kategorien</h2><p class="hint">Beträge in Euro. Klick auf eine Zahl zeigt die Buchungen, der Pfeil klappt Unterkategorien auf.</p></div>
@@ -233,7 +233,7 @@ const TYP = { GIRO: 'Girokonten', SPAR: 'Sparkonten', KREDITKARTE: 'Kreditkarten
 const TYPORDER = ['GIRO', 'SPAR', 'KREDITKARTE', 'DARLEHEN', 'WERTPAPIERDEPOT', 'DEPOTBARGELD'];
 const LIAB = new Set(['DARLEHEN', 'KREDITKARTE']);
 const PRESETS = [['l12', 'Letzte 12 Monate'], ['ytd', 'Dieses Jahr (bis heute)'], ['ly', 'Letztes Jahr'], ['l6', 'Letzte 6 Monate'], ['lq', 'Letztes Quartal'], ['tm', 'Dieser Monat'], ['all', 'Gesamter Zeitraum'], ['custom', 'Benutzerdefiniert …']];
-const state = { preset: 'l12', from: null, to: null, cmp: 'prev', acc: new Set(), cat: new Set(), level: 'parent', mode: 'A', cash: 'GELD', views: { A: 'chart', C: 'chart', D: 'bars', F: 'chart' }, open: new Set(), sort: { k: 'cur', d: -1 }, start: {}, editStart: null };
+const state = { preset: 'l12', from: null, to: null, cmp: 'prev', acc: new Set(), cat: new Set(), level: 'parent', mode: 'A', cash: 'ALLE', views: { A: 'chart', C: 'chart', D: 'bars', F: 'chart' }, open: new Set(), sort: { k: 'cur', d: -1 }, start: {}, editStart: null };
 // Kategorien-Baum beliebiger Tiefe: SUB = Kategorie samt allen Unterkategorien, ORD = feste Reihenfolge
 const SUB = new Map(), ORD = new Map();
 const rootOf = id => { let c = CATS.get(id), n = 0; while (c && c.parent != null && CATS.has(c.parent) && n++ < 50) c = CATS.get(c.parent); return c ? c.id : id; };
@@ -425,38 +425,72 @@ function renderA(ctx) {
   });
 }
 
-/* ---------- F: Depot-Cash, Zu- und Abflüsse (Umbuchungen aus den CSV-Zeilen von Trade Republic und Bitpanda) ---------- */
-const CASHARTEN = { GELD: ['EINZAHLUNG', 'AUSZAHLUNG'], HANDEL: ['VERKAUF', 'KAUF'] };
-const CASHTXT = {
-  GELD: { z: 'Einzahlungen', a: 'Auszahlungen', hint: 'Geld, das zwischen deinem Konto und dem Cash eines Depots wandert. Es steht auf dem Konto der Bank schon als Ausgabe oder Umbuchung und zählt hier nicht als Einnahme oder Ausgabe.' },
-  HANDEL: { z: 'Verkäufe', a: 'Käufe', hint: 'Käufe und Verkäufe von Papieren: Das Geld wechselt nur zwischen Cash und Papieren des Depots. Gebühren und Steuern dazu stehen unter Ausgaben.' }
+/* ---------- F: Zu- und Abflüsse (alle Buchungen der Konten, auch Umbuchungen) mit Abgleich gegen den Saldo ---------- */
+const FMODE = {
+  ALLE: { z: 'Zuflüsse', a: 'Abflüsse', hint: 'Alles, was auf die gewählten Konten kommt und von ihnen abgeht, auch Umbuchungen, Einnahmen und Ausgaben. Zuflüsse minus Abflüsse ist die Änderung des Saldos (Abgleich unten).', keep: () => true },
+  GELD: { z: 'Einzahlungen', a: 'Auszahlungen', hint: 'Nur Umbuchungen ohne Käufe und Verkäufe: Geld, das zwischen deinen Konten oder zwischen Konto und Depot-Cash wandert. Es zählt oben weder als Einnahme noch als Ausgabe.', keep: b => b.art ? (b.art === 'EINZAHLUNG' || b.art === 'AUSZAHLUNG') : !!b.umbuchung },
+  HANDEL: { z: 'Verkäufe', a: 'Käufe', hint: 'Käufe und Verkäufe von Papieren: Das Geld wechselt nur zwischen Cash und Papieren des Depots. Gebühren und Steuern dazu stehen unter Ausgaben.', keep: b => b.art === 'KAUF' || b.art === 'VERKAUF' }
 };
-function renderF(ctx) {
-  const card = $('#cardF'), host = $('#bodyF'), leg = $('#legF'); host.replaceChildren(); leg.replaceChildren();
-  card.hidden = !B.some(b => b.art);
-  if (card.hidden) return;
-  const t = CASHTXT[state.cash], arten = CASHARTEN[state.cash];
-  $('#hintF').textContent = t.hint + ' Zeitraum und Konten wie oben, die Kategorien wirken hier nicht. Klick auf einen Balken zeigt die Buchungen.';
-  const src = () => B.filter(b => b.art && arten.includes(b.art) && b.datum >= ctx.from && b.datum <= ctx.to && state.acc.has(b.konto));
-  const rows = src();
-  if (!state.acc.size) { host.append(empty('Kein Konto ausgewählt.')); return; }
-  if (!rows.length) { host.append(empty('Keine Buchungen dieser Art im Zeitraum und in den gewählten Konten.')); return; }
-  const Z = ctx.months.map(() => 0), A = ctx.months.map(() => 0), idx = new Map(ctx.months.map((m, i) => [m, i]));
-  for (const b of rows) { const i = idx.get(b.datum.slice(0, 7)); if (i == null) continue; if (b.betrag > 0) Z[i] += b.betrag; else A[i] -= b.betrag; }
-  const zs = Z.reduce((s, v) => s + v, 0), as = A.reduce((s, v) => s + v, 0);
-  leg.append(legItem('var(--s1)', t.z, 'Gesamt ' + EUR2(zs)), legItem('var(--s2)', t.a, 'Gesamt ' + EUR2(as)));
-  if (state.views.F === 'table') {
-    const tr = ctx.months.map((m, i) => h('tr', {}, h('td', { text: mLong(m) }), h('td', { text: EUR2(Z[i]) }), h('td', { text: EUR2(A[i]) }), h('td', { text: sgn(Z[i] - A[i], EUR2) })));
-    tr.push(h('tr', { class: 'tot' }, h('td', { text: 'Summe' }), h('td', { text: EUR2(zs) }), h('td', { text: EUR2(as) }), h('td', { text: sgn(zs - as, EUR2) })));
-    host.append(h('div', { class: 'scroll tall' }, table(['Monat', t.z, t.a, 'Saldo'], tr))); return;
+// Saldo eines Kontos am Tag d. Konten mit Umsätzen: genau aus dem aktuellen Saldo und den Buchungen danach; Depot-Cash: aus den gespeicherten Ständen.
+function saldoExakt(a, d) {
+  if (a.typ === 'DEPOTBARGELD') return saldoAt(a.id, d);
+  let s = a.aktuell; for (const b of B) if (b.konto === a.id && b.datum > d) s -= b.betrag;
+  return s;
+}
+function abgleich(ctx) {
+  const d0 = addDays(ctx.from, -1), out = [];
+  for (const a of accSet()) {
+    const all = B.filter(b => b.konto === a.id);
+    if (a.typ === 'WERTPAPIERDEPOT' && !all.length) continue;
+    const rows = all.filter(b => b.datum >= ctx.from && b.datum <= ctx.to);
+    let z = 0, ab = 0; for (const b of rows) { if (b.betrag > 0) z += b.betrag; else ab -= b.betrag; }
+    const o = { a, n: all.length, rows, z, ab, s0: saldoExakt(a, d0), s1: saldoExakt(a, ctx.to) };
+    o.diff = o.s1 - o.s0 - (z - ab);
+    out.push(o);
   }
-  drawColumns(host, {
-    months: ctx.months, layout: 'grouped', aria: 'Zu- und Abflüsse des Depot-Cash je Monat',
-    series: [{ vals: Z, color: 'var(--s1)' }, { vals: A, color: 'var(--s2)' }],
-    label: i => `${mLong(ctx.months[i])}: ${t.z} ${EUR2(Z[i])}, ${t.a} ${EUR2(A[i])}`,
-    tip: i => [{ k: 'var(--s1)', l: t.z, v: EUR2(Z[i]) }, { k: 'var(--s2)', l: t.a, v: EUR2(A[i]) }, { l: 'Saldo', v: sgn(Z[i] - A[i], EUR2) }],
-    onBar: (si, i, el) => { const m = ctx.months[i]; sheet(`${si === 0 ? t.z : t.a} · ${mLong(m)}`, b => b.datum.startsWith(m) && (si === 0 ? b.betrag > 0 : b.betrag < 0), el, src()); }
-  });
+  return out;
+}
+function renderAbgleich(ctx, host) {
+  const list = abgleich(ctx); if (!list.length) return;
+  const bad = v => Math.abs(v) > 0.005, T = list.reduce((t, o) => ({ s0: t.s0 + o.s0, z: t.z + o.z, ab: t.ab + o.ab, s1: t.s1 + o.s1, diff: t.diff + (o.n ? o.diff : 0) }), { s0: 0, z: 0, ab: 0, s1: 0, diff: 0 });
+  const rows = list.map(o => h('tr', { class: 'acc', tabindex: 0, onclick: e => sheet(o.a.name + ' · alle Buchungen im Zeitraum', () => true, e.currentTarget, o.rows) },
+    h('td', { text: o.a.name }), h('td', { text: EUR2(o.s0) }), h('td', { text: o.n ? EUR2(o.z) : '–' }), h('td', { text: o.n ? EUR2(o.ab) : '–' }), h('td', { text: EUR2(o.s1) }),
+    h('td', { class: o.n && bad(o.diff) ? 'bad' : '', text: o.n ? sgn(o.diff, EUR2) : 'keine Einzelbuchungen' })));
+  rows.push(h('tr', { class: 'tot' }, h('td', { text: 'Summe' }), h('td', { text: EUR2(T.s0) }), h('td', { text: EUR2(T.z) }), h('td', { text: EUR2(T.ab) }), h('td', { text: EUR2(T.s1) }), h('td', { class: bad(T.diff) ? 'bad' : '', text: sgn(T.diff, EUR2) })));
+  host.append(h('div', { class: 'sub2', text: 'Abgleich je Konto im Zeitraum' }),
+    h('p', { class: 'hint', text: 'Saldo am Anfang plus Zuflüsse minus Abflüsse ergibt den Saldo am Ende; die Differenz soll 0,00 sein. Beim Depot-Cash zeigt sie, wo die gespeicherten Stände von den Buchungen der CSV abweichen. Klick auf eine Zeile zeigt alle Buchungen des Kontos. Depots mit Papieren haben keine Buchungen und fehlen hier.' }),
+    h('div', { class: 'scroll' }, table(['Konto', 'Saldo am ' + fd(addDays(ctx.from, -1)), 'Zuflüsse', 'Abflüsse', 'Saldo am ' + fd(ctx.to), 'Differenz'], rows)));
+}
+function renderF(ctx) {
+  const card = $('#cardF'), host = $('#bodyF'), leg = $('#legF'), abg = $('#abgF'); host.replaceChildren(); leg.replaceChildren(); abg.replaceChildren();
+  card.hidden = !B.length;
+  if (card.hidden) return;
+  const t = FMODE[state.cash];
+  $('#hintF').textContent = t.hint + ' Zeitraum und Konten wie oben, die Kategorien wirken hier nicht. Klick auf einen Balken zeigt die Buchungen.';
+  if (!state.acc.size) { host.append(empty('Kein Konto ausgewählt.')); return; }
+  const src = () => B.filter(b => t.keep(b) && b.datum >= ctx.from && b.datum <= ctx.to && state.acc.has(b.konto));
+  const rows = src();
+  if (!rows.length) host.append(empty('Keine Buchungen dieser Art im Zeitraum und in den gewählten Konten.'));
+  else {
+    const Z = ctx.months.map(() => 0), A = ctx.months.map(() => 0), idx = new Map(ctx.months.map((m, i) => [m, i]));
+    for (const b of rows) { const i = idx.get(b.datum.slice(0, 7)); if (i == null) continue; if (b.betrag > 0) Z[i] += b.betrag; else A[i] -= b.betrag; }
+    const N = Z.map((v, i) => v - A[i]), zs = Z.reduce((s, v) => s + v, 0), as = A.reduce((s, v) => s + v, 0);
+    leg.append(legItem('var(--s1)', t.z, 'Gesamt ' + EUR2(zs)), legItem('var(--s2)', t.a, 'Gesamt ' + EUR2(as)), legItem('var(--ink)', 'Netto', 'Gesamt ' + sgn(zs - as, EUR2)));
+    if (state.views.F === 'table') {
+      const endSaldo = m => { const e = lastOf(m + '-01'), d = e > ctx.to ? ctx.to : e; return accSet().filter(a => a.typ !== 'WERTPAPIERDEPOT' || B.some(b => b.konto === a.id)).reduce((s, a) => s + saldoAt(a.id, d), 0); };
+      const tr = ctx.months.map((m, i) => h('tr', {}, h('td', { text: mLong(m) }), h('td', { text: EUR2(Z[i]) }), h('td', { text: EUR2(A[i]) }), h('td', { text: sgn(N[i], EUR2) }), h('td', { text: EUR2(endSaldo(m)) })));
+      tr.push(h('tr', { class: 'tot' }, h('td', { text: 'Summe' }), h('td', { text: EUR2(zs) }), h('td', { text: EUR2(as) }), h('td', { text: sgn(zs - as, EUR2) }), h('td', { text: '' })));
+      host.append(h('div', { class: 'scroll tall' }, table(['Monat', t.z, t.a, 'Netto', 'Saldo Ende'], tr)));
+    } else
+      drawColumns(host, {
+        months: ctx.months, layout: 'grouped', aria: 'Zu- und Abflüsse je Monat',
+        series: [{ vals: Z, color: 'var(--s1)' }, { vals: A, color: 'var(--s2)' }], line: { vals: N },
+        label: i => `${mLong(ctx.months[i])}: ${t.z} ${EUR2(Z[i])}, ${t.a} ${EUR2(A[i])}, Netto ${sgn(N[i], EUR2)}`,
+        tip: i => [{ k: 'var(--s1)', l: t.z, v: EUR2(Z[i]) }, { k: 'var(--s2)', l: t.a, v: EUR2(A[i]) }, { l: 'Netto', v: sgn(N[i], EUR2) }],
+        onBar: (si, i, el) => { const m = ctx.months[i]; sheet(`${si === 0 ? t.z : t.a} · ${mLong(m)}`, b => b.datum.startsWith(m) && (si === 0 ? b.betrag > 0 : b.betrag < 0), el, src()); }
+      });
+  }
+  renderAbgleich(ctx, abg);
 }
 
 /* ---------- B: Konten ---------- */
@@ -696,7 +730,7 @@ function restore() {
   if (sv.cmp === 'prev' || sv.cmp === 'year') state.cmp = sv.cmp;
   if (sv.level === 'parent' || sv.level === 'child') state.level = sv.level;
   if (sv.mode === 'A' || sv.mode === 'E') state.mode = sv.mode;
-  if (sv.cash === 'GELD' || sv.cash === 'HANDEL') state.cash = sv.cash;
+  if (sv.cash === 'ALLE' || sv.cash === 'GELD' || sv.cash === 'HANDEL') state.cash = sv.cash;
   if (sv.views) { if (sv.views.A === 'chart' || sv.views.A === 'table') state.views.A = sv.views.A; if (sv.views.C === 'chart' || sv.views.C === 'table') state.views.C = sv.views.C; if (sv.views.D === 'bars' || sv.views.D === 'pie') state.views.D = sv.views.D; if (sv.views.F === 'chart' || sv.views.F === 'table') state.views.F = sv.views.F; }
   if (sv.sort && ['name', 'cur', 'share', 'cmp', 'diff', 'pct'].includes(sv.sort.k) && (sv.sort.d === 1 || sv.sort.d === -1)) state.sort = { k: sv.sort.k, d: sv.sort.d };
   ids(sv.accOff).forEach(id => state.acc.delete(id));
@@ -707,9 +741,9 @@ function restore() {
 
 /* ---------- Buchungsliste (Seitenblatt) ---------- */
 let lastFocus = null;
-// Name in der Spalte Kategorie: die Kategorie, bei Umbuchungen auf dem Depot-Cash die Art der Umbuchung
+// Name in der Spalte Kategorie: die Kategorie, bei Umbuchungen auf dem Depot-Cash die Art der Umbuchung, sonst die von Auswertungen ausgeschlossene Kategorie
 const ARTNAME = { EINZAHLUNG: 'Einzahlung (Umbuchung)', AUSZAHLUNG: 'Auszahlung (Umbuchung)', KAUF: 'Kauf (Umbuchung)', VERKAUF: 'Verkauf (Umbuchung)' };
-const katName = b => b.kategorie != null && CATS.has(b.kategorie) ? CATS.get(b.kategorie).name : (ARTNAME[b.art] || 'Umbuchung');
+const katName = b => b.kategorie != null && CATS.has(b.kategorie) ? CATS.get(b.kategorie).name : (ARTNAME[b.art] || (b.ukat ? b.ukat + ' (nicht in Auswertungen)' : 'Umbuchung'));
 function sheet(title, pred, from, source) {
   const ctx = LAST, rows = (source || bookings(ctx.from, ctx.to)).filter(pred).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : b.id - a.id);
   const accN = new Map(ACCS.map(a => [a.id, a.name])), sum = rows.reduce((s, b) => s + b.betrag, 0), show = rows.slice(0, 400);
