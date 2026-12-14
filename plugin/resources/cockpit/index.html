@@ -158,6 +158,12 @@ svg text.pl{fill:#fff;font-weight:600;font-size:11px;pointer-events:none}svg tex
         <div class="seg" id="segLevel"><button type="button" data-v="parent" aria-pressed="true">Haupt</button><button type="button" data-v="child" aria-pressed="false">Unter</button></div></div></div>
       <div class="legend" id="legD"></div><div id="bodyD"></div><div class="scroll tall" id="tblD" style="margin-top:10px"></div>
     </section>
+    <section class="card" id="cardF" aria-labelledby="hF" hidden>
+      <div class="ch"><div><h2 id="hF">Depot-Cash: Zu- und Abflüsse</h2><p class="hint" id="hintF"></p></div>
+        <div class="tools"><div class="seg" id="segCash"><button type="button" data-v="GELD" aria-pressed="true">Ein- und Auszahlungen</button><button type="button" data-v="HANDEL" aria-pressed="false">Käufe und Verkäufe</button></div>
+        <div class="seg" data-card="F"><button type="button" data-v="chart" aria-pressed="true">Diagramm</button><button type="button" data-v="table" aria-pressed="false">Tabelle</button></div></div></div>
+      <div class="legend" id="legF"></div><div id="bodyF"></div>
+    </section>
     <section class="card" id="cardE" aria-labelledby="hE">
       <div class="ch"><div><h2 id="hE">Monatsübersicht nach Kategorien</h2><p class="hint">Beträge in Euro. Klick auf eine Zahl zeigt die Buchungen, der Pfeil klappt Unterkategorien auf.</p></div>
         <div class="tools"><button class="btn" type="button" id="btnExpand">Alle aufklappen</button></div></div>
@@ -227,7 +233,7 @@ const TYP = { GIRO: 'Girokonten', SPAR: 'Sparkonten', KREDITKARTE: 'Kreditkarten
 const TYPORDER = ['GIRO', 'SPAR', 'KREDITKARTE', 'DARLEHEN', 'WERTPAPIERDEPOT', 'DEPOTBARGELD'];
 const LIAB = new Set(['DARLEHEN', 'KREDITKARTE']);
 const PRESETS = [['l12', 'Letzte 12 Monate'], ['ytd', 'Dieses Jahr (bis heute)'], ['ly', 'Letztes Jahr'], ['l6', 'Letzte 6 Monate'], ['lq', 'Letztes Quartal'], ['tm', 'Dieser Monat'], ['all', 'Gesamter Zeitraum'], ['custom', 'Benutzerdefiniert …']];
-const state = { preset: 'l12', from: null, to: null, cmp: 'prev', acc: new Set(), cat: new Set(), level: 'parent', mode: 'A', views: { A: 'chart', C: 'chart', D: 'bars' }, open: new Set(), sort: { k: 'cur', d: -1 }, start: {}, editStart: null };
+const state = { preset: 'l12', from: null, to: null, cmp: 'prev', acc: new Set(), cat: new Set(), level: 'parent', mode: 'A', cash: 'GELD', views: { A: 'chart', C: 'chart', D: 'bars', F: 'chart' }, open: new Set(), sort: { k: 'cur', d: -1 }, start: {}, editStart: null };
 // Kategorien-Baum beliebiger Tiefe: SUB = Kategorie samt allen Unterkategorien, ORD = feste Reihenfolge
 const SUB = new Map(), ORD = new Map();
 const rootOf = id => { let c = CATS.get(id), n = 0; while (c && c.parent != null && CATS.has(c.parent) && n++ < 50) c = CATS.get(c.parent); return c ? c.id : id; };
@@ -416,6 +422,40 @@ function renderA(ctx) {
     label: i => `${mLong(ctx.months[i])}: Einnahmen ${EUR2(E[i])}, Ausgaben ${EUR2(A[i])}`,
     tip: i => [{ k: 'var(--s1)', l: 'Einnahmen', v: EUR2(E[i]) }, { k: 'var(--s2)', l: 'Ausgaben', v: EUR2(A[i]) }, { l: 'Saldo', v: sgn(E[i] - A[i], EUR2) }],
     onBar: (si, i, el) => { const art = si === 0 ? 'E' : 'A', m = ctx.months[i]; sheet(`${art === 'E' ? 'Einnahmen' : 'Ausgaben'} · ${mLong(m)}`, b => b.datum.startsWith(m) && CATS.get(b.kategorie).art === art, el); }
+  });
+}
+
+/* ---------- F: Depot-Cash, Zu- und Abflüsse (Umbuchungen aus den CSV-Zeilen von Trade Republic und Bitpanda) ---------- */
+const CASHARTEN = { GELD: ['EINZAHLUNG', 'AUSZAHLUNG'], HANDEL: ['VERKAUF', 'KAUF'] };
+const CASHTXT = {
+  GELD: { z: 'Einzahlungen', a: 'Auszahlungen', hint: 'Geld, das zwischen deinem Konto und dem Cash eines Depots wandert. Es steht auf dem Konto der Bank schon als Ausgabe oder Umbuchung und zählt hier nicht als Einnahme oder Ausgabe.' },
+  HANDEL: { z: 'Verkäufe', a: 'Käufe', hint: 'Käufe und Verkäufe von Papieren: Das Geld wechselt nur zwischen Cash und Papieren des Depots. Gebühren und Steuern dazu stehen unter Ausgaben.' }
+};
+function renderF(ctx) {
+  const card = $('#cardF'), host = $('#bodyF'), leg = $('#legF'); host.replaceChildren(); leg.replaceChildren();
+  card.hidden = !B.some(b => b.art);
+  if (card.hidden) return;
+  const t = CASHTXT[state.cash], arten = CASHARTEN[state.cash];
+  $('#hintF').textContent = t.hint + ' Zeitraum und Konten wie oben, die Kategorien wirken hier nicht. Klick auf einen Balken zeigt die Buchungen.';
+  const src = () => B.filter(b => b.art && arten.includes(b.art) && b.datum >= ctx.from && b.datum <= ctx.to && state.acc.has(b.konto));
+  const rows = src();
+  if (!state.acc.size) { host.append(empty('Kein Konto ausgewählt.')); return; }
+  if (!rows.length) { host.append(empty('Keine Buchungen dieser Art im Zeitraum und in den gewählten Konten.')); return; }
+  const Z = ctx.months.map(() => 0), A = ctx.months.map(() => 0), idx = new Map(ctx.months.map((m, i) => [m, i]));
+  for (const b of rows) { const i = idx.get(b.datum.slice(0, 7)); if (i == null) continue; if (b.betrag > 0) Z[i] += b.betrag; else A[i] -= b.betrag; }
+  const zs = Z.reduce((s, v) => s + v, 0), as = A.reduce((s, v) => s + v, 0);
+  leg.append(legItem('var(--s1)', t.z, 'Gesamt ' + EUR2(zs)), legItem('var(--s2)', t.a, 'Gesamt ' + EUR2(as)));
+  if (state.views.F === 'table') {
+    const tr = ctx.months.map((m, i) => h('tr', {}, h('td', { text: mLong(m) }), h('td', { text: EUR2(Z[i]) }), h('td', { text: EUR2(A[i]) }), h('td', { text: sgn(Z[i] - A[i], EUR2) })));
+    tr.push(h('tr', { class: 'tot' }, h('td', { text: 'Summe' }), h('td', { text: EUR2(zs) }), h('td', { text: EUR2(as) }), h('td', { text: sgn(zs - as, EUR2) })));
+    host.append(h('div', { class: 'scroll tall' }, table(['Monat', t.z, t.a, 'Saldo'], tr))); return;
+  }
+  drawColumns(host, {
+    months: ctx.months, layout: 'grouped', aria: 'Zu- und Abflüsse des Depot-Cash je Monat',
+    series: [{ vals: Z, color: 'var(--s1)' }, { vals: A, color: 'var(--s2)' }],
+    label: i => `${mLong(ctx.months[i])}: ${t.z} ${EUR2(Z[i])}, ${t.a} ${EUR2(A[i])}`,
+    tip: i => [{ k: 'var(--s1)', l: t.z, v: EUR2(Z[i]) }, { k: 'var(--s2)', l: t.a, v: EUR2(A[i]) }, { l: 'Saldo', v: sgn(Z[i] - A[i], EUR2) }],
+    onBar: (si, i, el) => { const m = ctx.months[i]; sheet(`${si === 0 ? t.z : t.a} · ${mLong(m)}`, b => b.datum.startsWith(m) && (si === 0 ? b.betrag > 0 : b.betrag < 0), el, src()); }
   });
 }
 
@@ -638,7 +678,7 @@ function persist() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
-      const o = { v: 1, preset: state.preset, from: state.preset === 'custom' ? state.from : null, to: state.preset === 'custom' ? state.to : null, cmp: state.cmp, level: state.level, mode: state.mode, views: state.views, sort: state.sort,
+      const o = { v: 1, preset: state.preset, from: state.preset === 'custom' ? state.from : null, to: state.preset === 'custom' ? state.to : null, cmp: state.cmp, level: state.level, mode: state.mode, cash: state.cash, views: state.views, sort: state.sort,
         accOff: ACCS.filter(a => !state.acc.has(a.id)).map(a => a.id), catOff: DATA.kategorien.filter(c => !state.cat.has(c.id)).map(c => c.id), open: [...state.open], start: state.start };
       const txt = JSON.stringify(o);
       if (typeof window.cockpitSave === 'function') window.cockpitSave(txt);
@@ -656,7 +696,8 @@ function restore() {
   if (sv.cmp === 'prev' || sv.cmp === 'year') state.cmp = sv.cmp;
   if (sv.level === 'parent' || sv.level === 'child') state.level = sv.level;
   if (sv.mode === 'A' || sv.mode === 'E') state.mode = sv.mode;
-  if (sv.views) { if (sv.views.A === 'chart' || sv.views.A === 'table') state.views.A = sv.views.A; if (sv.views.C === 'chart' || sv.views.C === 'table') state.views.C = sv.views.C; if (sv.views.D === 'bars' || sv.views.D === 'pie') state.views.D = sv.views.D; }
+  if (sv.cash === 'GELD' || sv.cash === 'HANDEL') state.cash = sv.cash;
+  if (sv.views) { if (sv.views.A === 'chart' || sv.views.A === 'table') state.views.A = sv.views.A; if (sv.views.C === 'chart' || sv.views.C === 'table') state.views.C = sv.views.C; if (sv.views.D === 'bars' || sv.views.D === 'pie') state.views.D = sv.views.D; if (sv.views.F === 'chart' || sv.views.F === 'table') state.views.F = sv.views.F; }
   if (sv.sort && ['name', 'cur', 'share', 'cmp', 'diff', 'pct'].includes(sv.sort.k) && (sv.sort.d === 1 || sv.sort.d === -1)) state.sort = { k: sv.sort.k, d: sv.sort.d };
   ids(sv.accOff).forEach(id => state.acc.delete(id));
   if (sv.start && typeof sv.start === 'object') for (const [k, v] of Object.entries(sv.start)) { const id = +k; if (ACCMAP.has(id) && (v === 'all' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)))) state.start[id] = v; }
@@ -666,11 +707,14 @@ function restore() {
 
 /* ---------- Buchungsliste (Seitenblatt) ---------- */
 let lastFocus = null;
-function sheet(title, pred, from) {
-  const ctx = LAST, rows = bookings(ctx.from, ctx.to).filter(pred).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : b.id - a.id);
+// Name in der Spalte Kategorie: die Kategorie, bei Umbuchungen auf dem Depot-Cash die Art der Umbuchung
+const ARTNAME = { EINZAHLUNG: 'Einzahlung (Umbuchung)', AUSZAHLUNG: 'Auszahlung (Umbuchung)', KAUF: 'Kauf (Umbuchung)', VERKAUF: 'Verkauf (Umbuchung)' };
+const katName = b => b.kategorie != null && CATS.has(b.kategorie) ? CATS.get(b.kategorie).name : (ARTNAME[b.art] || 'Umbuchung');
+function sheet(title, pred, from, source) {
+  const ctx = LAST, rows = (source || bookings(ctx.from, ctx.to)).filter(pred).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : b.id - a.id);
   const accN = new Map(ACCS.map(a => [a.id, a.name])), sum = rows.reduce((s, b) => s + b.betrag, 0), show = rows.slice(0, 400);
   $('#shT').textContent = title;
-  $('#shB').replaceChildren(table(['Datum', 'Empfänger / Zweck', 'Kategorie', 'Konto', 'Betrag'], show.map(b => h('tr', {}, h('td', { text: fd(b.datum) }), h('td', { class: 'z' }, b.empfaenger, h('small', { text: b.zweck }), h('small', { class: 'zk', text: CATS.get(b.kategorie).name + ' · ' + accN.get(b.konto) })), h('td', { text: CATS.get(b.kategorie).name }), h('td', { text: accN.get(b.konto) }), h('td', { text: EUR2(b.betrag) })))));
+  $('#shB').replaceChildren(table(['Datum', 'Empfänger / Zweck', 'Kategorie', 'Konto', 'Betrag'], show.map(b => h('tr', {}, h('td', { text: fd(b.datum) }), h('td', { class: 'z' }, b.empfaenger, h('small', { text: b.zweck }), h('small', { class: 'zk', text: katName(b) + ' · ' + accN.get(b.konto) })), h('td', { text: katName(b) }), h('td', { text: accN.get(b.konto) }), h('td', { text: EUR2(b.betrag) })))));
   $('#shF').replaceChildren(h('span', { text: rows.length + ' Buchungen' + (rows.length > show.length ? ' (400 angezeigt)' : '') }), h('b', { text: 'Summe ' + EUR2(sum) }));
   lastFocus = from && from.focus ? from : document.activeElement; hideTip();
   $('#sbd').hidden = false; $('#sheet').hidden = false; $('#shX').focus();
@@ -713,8 +757,8 @@ function syncRange(ctx) {
 /* ---------- Ablauf ---------- */
 function render() {
   const ctx = compute(); LAST = ctx; syncRange(ctx);
-  segSync($('[data-card=A]'), state.views.A); segSync($('[data-card=C]'), state.views.C); segSync($('[data-card=D]'), state.views.D); segSync($('#segMode'), state.mode); segSync($('#segLevel'), state.level);
-  renderKPIs(ctx); renderA(ctx); renderB(ctx); renderC(ctx); renderD(ctx); renderE(ctx);
+  segSync($('[data-card=A]'), state.views.A); segSync($('[data-card=C]'), state.views.C); segSync($('[data-card=D]'), state.views.D); segSync($('[data-card=F]'), state.views.F); segSync($('#segCash'), state.cash); segSync($('#segMode'), state.mode); segSync($('#segLevel'), state.level);
+  renderKPIs(ctx); renderA(ctx); renderB(ctx); renderC(ctx); renderD(ctx); renderF(ctx); renderE(ctx);
   persist();
 }
 function wire() {
@@ -725,11 +769,12 @@ function wire() {
   $('#fCmp').addEventListener('change', e => { state.cmp = e.target.value; render(); });
   $('#fReset').addEventListener('click', () => { Object.assign(state, { preset: 'l12', cmp: 'prev', acc: allAcc(), cat: allCat(), level: 'parent', mode: 'A' }); sel.value = 'l12'; $('#fCmp').value = 'prev'; syncFilters(); render(); });
   document.querySelectorAll('.seg[data-card]').forEach(s => s.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.views[s.dataset.card] = b.dataset.v; render(); } }));
+  $('#segCash').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.cash = b.dataset.v; render(); } });
   $('#segMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.mode = b.dataset.v; render(); } });
   $('#segLevel').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.level = b.dataset.v; render(); } });
   document.addEventListener('pointerdown', e => document.querySelectorAll('details.dd[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
-  const ro = new ResizeObserver(es => { for (const en of es) { const w = Math.round(en.contentRect.width); if (en.target.__w !== w) { const first = en.target.__w == null; en.target.__w = w; if (!first && LAST) { renderA(LAST); renderC(LAST); renderD(LAST); } } } });
-  ['#bodyA', '#bodyC', '#bodyD'].forEach(s => ro.observe($(s)));
+  const ro = new ResizeObserver(es => { for (const en of es) { const w = Math.round(en.contentRect.width); if (en.target.__w !== w) { const first = en.target.__w == null; en.target.__w = w; if (!first && LAST) { renderA(LAST); renderC(LAST); renderD(LAST); renderF(LAST); } } } });
+  ['#bodyA', '#bodyC', '#bodyD', '#bodyF'].forEach(s => ro.observe($(s)));
 }
 function init(d) {
   DATA = d;

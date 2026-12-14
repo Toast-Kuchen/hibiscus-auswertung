@@ -18,8 +18,11 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 javac -nowarn -encoding ISO-8859-1 --release 11 -cp "$H2" -d "$OUT" \
   "$ROOT/plugin/src/hibiscus/auswertung/daten/DepotReihe.java" \
   "$ROOT/plugin/src/hibiscus/auswertung/daten/DepotLeser.java" \
+  "$ROOT/plugin/src/hibiscus/auswertung/daten/CashBuchungen.java" \
   "$ROOT/test/hibiscus/auswertung/daten/DepotReiheTest.java" \
-  "$ROOT/test/hibiscus/auswertung/daten/DepotLeserTest.java"
+  "$ROOT/test/hibiscus/auswertung/daten/DepotLeserTest.java" \
+  "$ROOT/test/hibiscus/auswertung/daten/CashBuchungenTest.java"
 
 java -cp "$OUT:$H2" hibiscus.auswertung.daten.DepotReiheTest
 java -cp "$OUT:$H2" hibiscus.auswertung.daten.DepotLeserTest
+java -cp "$OUT:$H2" hibiscus.auswertung.daten.CashBuchungenTest

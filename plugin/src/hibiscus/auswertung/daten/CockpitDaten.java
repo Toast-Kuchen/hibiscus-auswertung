@@ -42,6 +42,8 @@ import de.willuhn.logging.Logger;
  *   nur mit Salden (Vermoegensentwicklung), ohne Buchungen. Zwischen zwei Staenden wird linear interpoliert.
  * - Das Bargeld eines Depots (Verrechnungskonto, Guthaben) ist ein eigenes Pseudo-Konto vom Typ DEPOTBARGELD ("<Depot> Cash"); das
  *   Depot selbst zaehlt nur die Papiere. Beide zusammen ergeben die gespeicherte Summe.
+ * - Das Cash-Konto von Trade Republic und Bitpanda hat zusaetzlich die Einzelbuchungen aus den CSV-Zeilen des Depot-Plugins
+ *   (Einordnung siehe {@link CashBuchungen}); seine Salden bleiben die gespeicherten Staende.
  * - Die Kategorie eines Umsatzes ist die, die Hibiscus selbst anzeigt (feste Zuordnung oder Suchmuster).
  * - Kategorien, die in Hibiscus von Auswertungen ausgeschlossen sind, zaehlen als Umbuchung.
  * - Umsaetze ohne Kategorie erscheinen in den Pseudo-Kategorien "Nicht zugeordnet".
@@ -49,8 +51,10 @@ import de.willuhn.logging.Logger;
  */
 public class CockpitDaten
 {
-  private final static int ID_UNZUGEORDNET_E = -1;
-  private final static int ID_UNZUGEORDNET_A = -2;
+  private final static int ID_UNZUGEORDNET_E = CashBuchungen.KAT_OHNE_E;
+  private final static int ID_UNZUGEORDNET_A = CashBuchungen.KAT_OHNE_A;
+  /** Nummern der Buchungen auf Cash-Konten beginnen hier, damit keine Nummer eines Hibiscus-Umsatzes getroffen wird. */
+  private final static int ID_CASH_BUCHUNG = 1500000000;
 
   private static class Kat
   {
@@ -72,6 +76,8 @@ public class CockpitDaten
     String zweck;
     Integer kat;
     boolean umbuchung;
+    /** Nur bei Buchungen auf einem Cash-Konto: EINZAHLUNG, AUSZAHLUNG, KAUF oder VERKAUF (Umbuchungen), sonst null. */
+    String art;
   }
 
   private static class Kto
@@ -242,9 +248,19 @@ public class CockpitDaten
     int anzKonten = konten.size();
 
     ////////////////////////////////////////////////////////////////////////
-    // Depots des Depot-Plugins: nur Staende (Salden), keine Buchungen
+    // Depots des Depot-Plugins: Staende (Salden); nur das Cash-Konto hat Buchungen (aus den CSV-Zeilen)
     List<String> depotHinweise = new ArrayList<String>();
-    int anzDepots = depotsEinlesen(konten, depotHinweise, ausgeblendet);
+    Set<Integer> cashKategorien = new java.util.TreeSet<Integer>();
+    int anzDepots = depotsEinlesen(konten, depotHinweise, ausgeblendet, cashKategorien);
+    int cashNr = ID_CASH_BUCHUNG;
+    for (Kto c : konten)
+    {
+      if ("DEPOTBARGELD".equals(c.typ))
+      {
+        for (Buchung bu : c.buchungen)
+          bu.id = cashNr++;
+      }
+    }
 
     ////////////////////////////////////////////////////////////////////////
     // Art (Einnahme/Ausgabe) der Kategorien: Unterkategorien erben von der obersten Ebene,
@@ -281,8 +297,12 @@ public class CockpitDaten
       Date d = null;
       if (c.buchungen.size() > 0)
         d = c.buchungen.get(0).datum;
-      else if (c.reihe != null)
-        d = java.sql.Date.valueOf(c.reihe.getErster());
+      if (c.reihe != null)
+      {
+        Date r = java.sql.Date.valueOf(c.reihe.getErster());
+        if (d == null || r.before(d))
+          d = r;
+      }
       if (d != null && (erste == null || d.before(erste)))
         erste = d;
     }
@@ -371,6 +391,9 @@ public class CockpitDaten
       sb.append(',');
     sb.append("{\"id\":").append(ID_UNZUGEORDNET_E).append(",\"name\":\"Nicht zugeordnet (Einnahmen)\",\"parent\":null,\"art\":\"E\"}");
     sb.append(",{\"id\":").append(ID_UNZUGEORDNET_A).append(",\"name\":\"Nicht zugeordnet (Ausgaben)\",\"parent\":null,\"art\":\"A\"}");
+    for (Integer id : cashKategorien)
+      sb.append(",{\"id\":").append(id).append(",\"name\":").append(q(CashBuchungen.kategorieName(id.intValue()))).append(",\"parent\":null,\"art\":")
+          .append(q(CashBuchungen.kategorieArt(id.intValue()))).append('}');
     sb.append(']');
 
     // Salden: Monatsenden plus aktueller Stand, rueckwaerts vom Kontosaldo gerechnet
@@ -444,7 +467,10 @@ public class CockpitDaten
         sb.append(",\"betrag\":").append(n(b.betrag));
         sb.append(",\"empfaenger\":").append(q(b.empfaenger)).append(",\"zweck\":").append(q(b.zweck));
         sb.append(",\"kategorie\":").append(b.kat == null ? "null" : b.kat.toString());
-        sb.append(",\"umbuchung\":").append(b.umbuchung ? 1 : 0).append(",\"id\":").append(b.id).append('}');
+        sb.append(",\"umbuchung\":").append(b.umbuchung ? 1 : 0).append(",\"id\":").append(b.id);
+        if (b.art != null)
+          sb.append(",\"art\":").append(q(b.art));
+        sb.append('}');
       }
     }
     sb.append("]}");
@@ -459,37 +485,39 @@ public class CockpitDaten
    * @param konten die Kontenliste, bekommt die Depots am Ende.
    * @param hinweise bekommt die Zeilen fuer "Hinweise zu den Daten".
    * @param ausgeblendet die Nummern deaktivierter Hibiscus-Konten; deren Depots bleiben weg.
+   * @param cashKategorien bekommt die Nummern der eigenen Kategorien, die eine Cash-Buchung benutzt.
    * @return die Zahl der angehaengten Depots.
    */
-  private static int depotsEinlesen(List<Kto> konten, List<String> hinweise, final Set<Integer> ausgeblendet)
+  private static int depotsEinlesen(List<Kto> konten, List<String> hinweise, final Set<Integer> ausgeblendet, Set<Integer> cashKategorien)
   {
+    DepotLeser.Abfrage abfrage = new DepotLeser.Abfrage()
+    {
+      @SuppressWarnings("unchecked")
+      public List<Object[]> zeilen(String sql) throws Exception
+      {
+        return (List<Object[]>) Settings.getDBService().execute(sql, new Object[0], new ResultSetExtractor()
+        {
+          public Object extract(ResultSet rs) throws RemoteException, SQLException
+          {
+            List<Object[]> rows = new ArrayList<Object[]>();
+            ResultSetMetaData md = rs.getMetaData();
+            int cols = md.getColumnCount();
+            while (rs.next())
+            {
+              Object[] row = new Object[cols];
+              for (int i = 0; i < cols; ++i)
+                row[i] = rs.getObject(i + 1);
+              rows.add(row);
+            }
+            return rows;
+          }
+        });
+      }
+    };
     List<DepotLeser.Depot> liste;
     try
     {
-      liste = DepotLeser.lese(new DepotLeser.Abfrage()
-      {
-        @SuppressWarnings("unchecked")
-        public List<Object[]> zeilen(String sql) throws Exception
-        {
-          return (List<Object[]>) Settings.getDBService().execute(sql, new Object[0], new ResultSetExtractor()
-          {
-            public Object extract(ResultSet rs) throws RemoteException, SQLException
-            {
-              List<Object[]> rows = new ArrayList<Object[]>();
-              ResultSetMetaData md = rs.getMetaData();
-              int cols = md.getColumnCount();
-              while (rs.next())
-              {
-                Object[] row = new Object[cols];
-                for (int i = 0; i < cols; ++i)
-                  row[i] = rs.getObject(i + 1);
-                rows.add(row);
-              }
-              return rows;
-            }
-          });
-        }
-      }, ausgeblendet);
+      liste = DepotLeser.lese(abfrage, ausgeblendet);
     }
     catch (Exception e)
     {
@@ -544,6 +572,48 @@ public class CockpitDaten
           if (d.getAnzahlOhneBargeldAngabe() > 0)
             hb += " " + d.getAnzahlOhneBargeldAngabe() + " St\u00e4nde haben keine Angabe zum Cash (Stand von Hand oder alter Bericht); sie z\u00e4hlen mit der ganzen Summe zum Depot.";
           hinweise.add(hb);
+
+          // Die Einzelbuchungen des Cash-Kontos stammen aus den CSV-Zeilen (Trade Republic, Bitpanda); andere Depots haben keine.
+          try
+          {
+            CashBuchungen.Ergebnis cb = CashBuchungen.lese(abfrage, d.getNummer(), d.getName());
+            if (cb.getEintraege().size() > 0)
+            {
+              int lfd = 0;
+              for (CashBuchungen.Eintrag e : cb.getEintraege())
+              {
+                Buchung bu = new Buchung();
+                bu.datum = java.sql.Date.valueOf(e.getTag());
+                bu.betrag = e.getBetrag();
+                bu.empfaenger = e.getEmpfaenger();
+                bu.zweck = e.getZweck();
+                if (e.istUmbuchung())
+                {
+                  bu.umbuchung = true;
+                  bu.art = e.getArt();
+                }
+                else
+                {
+                  bu.kat = Integer.valueOf(e.getKategorie());
+                  if (CashBuchungen.kategorieName(e.getKategorie()) != null)
+                    cashKategorien.add(Integer.valueOf(e.getKategorie()));
+                }
+                b.buchungen.add(bu);
+                lfd++;
+              }
+              hinweise.add("Depot " + d.getName() + ": " + lfd + " Buchungen auf dem Konto \u201e" + b.name + "\u201c aus " + cb.getZeilen()
+                  + " Zeilen des CSV-Exports. Ein- und Auszahlungen, K\u00e4ufe und Verk\u00e4ufe z\u00e4hlen als Umbuchung (nicht als Einnahme oder Ausgabe; sie stehen in der Karte \u201eDepot-Cash\u201c). "
+                  + "Dividenden, Zinsen und Pr\u00e4mien sind Einnahmen, Geb\u00fchren und Steuern Ausgaben, je in eigenen Kategorien \u201eDepot-Cash: \u2026\u201c.");
+              for (java.util.Map.Entry<String, Integer> u : cb.getUnbekannt().entrySet())
+                hinweise.add("Depot " + d.getName() + ": " + u.getValue() + " Zeile(n) der Art " + u.getKey()
+                    + " kennt das Cockpit nicht; sie stehen unter \u201eNicht zugeordnet\u201c.");
+            }
+          }
+          catch (Exception ex)
+          {
+            // Depot-Plugin vor 0.19 (Tabelle der CSV-Zeilen fehlt) oder nicht lesbar: das Cash-Konto hat dann nur den Verlauf
+            Logger.info("cockpit: no cash bookings read for depot " + d.getNummer() + " (" + ex.getMessage() + ")");
+          }
         }
       }
 
@@ -564,7 +634,7 @@ public class CockpitDaten
         hinweise.add("Depot " + d.getName() + ": letzter Stand vom " + anzeige.format(java.sql.Date.valueOf(r.getLetzter())) + ", bis heute unver\u00e4ndert fortgeschrieben.");
     }
     if (angehaengt > 0)
-      hinweise.add("Depotwerte stehen nur in der Verm\u00f6gensentwicklung und der Kontoauswahl. Es sind keine Buchungen, deshalb ver\u00e4ndern sie Einnahmen und Ausgaben nicht.");
+      hinweise.add("Depotwerte (Papiere) stehen nur in der Verm\u00f6gensentwicklung und der Kontoauswahl. Es sind keine Buchungen, deshalb ver\u00e4ndern sie Einnahmen und Ausgaben nicht.");
     return angehaengt;
   }
 

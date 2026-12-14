@@ -6,7 +6,7 @@ Ziel: Quicken-ähnliche Auswertungen (Einnahmen/Ausgaben je Monat, Vermögensent
 
 ## Stand
 
-Version 0.6: Das Cash der Depots heißt jetzt "<Depot> Cash" in der Gruppe "Depot-Cash" (siehe "Neu in 0.6"). Version 0.5: Das Bargeld der Depots steht als eigenes Konto je Depot im Cockpit (siehe "Neu in 0.5"). Version 0.4: Das Cockpit liest **echte Daten aus der Hibiscus-Datenbank** (nur lesend, es wird nichts verändert). Neu in 0.4: Die Depotstände des Schwester-Plugins Hibiscus-Depot erscheinen in der Vermögensentwicklung und in der Kontoauswahl (siehe unten). Neu in 0.3: Kategorien in beliebiger Tiefe, Kreisdiagramm, Drilldown-Fenster, gemerkte Filter und ein Icon im Navigationsbaum. Die Daten bleiben auf dem eigenen Rechner; die erzeugte Seite liegt im Arbeitsordner des Plugins (`cockpit/cockpit.html`) und wird bei jedem Öffnen neu geschrieben.
+Version 0.7: Das Cash-Konto von Trade Republic und Bitpanda hat Einzelbuchungen aus den CSV-Zeilen (siehe "Neu in 0.7"). Version 0.6: Das Cash der Depots heißt jetzt "<Depot> Cash" in der Gruppe "Depot-Cash" (siehe "Neu in 0.6"). Version 0.5: Das Bargeld der Depots steht als eigenes Konto je Depot im Cockpit (siehe "Neu in 0.5"). Version 0.4: Das Cockpit liest **echte Daten aus der Hibiscus-Datenbank** (nur lesend, es wird nichts verändert). Neu in 0.4: Die Depotstände des Schwester-Plugins Hibiscus-Depot erscheinen in der Vermögensentwicklung und in der Kontoauswahl (siehe unten). Neu in 0.3: Kategorien in beliebiger Tiefe, Kreisdiagramm, Drilldown-Fenster, gemerkte Filter und ein Icon im Navigationsbaum. Die Daten bleiben auf dem eigenen Rechner; die erzeugte Seite liegt im Arbeitsordner des Plugins (`cockpit/cockpit.html`) und wird bei jedem Öffnen neu geschrieben.
 
 Regeln bei der Datenübernahme:
 
@@ -36,6 +36,14 @@ Ein Konto zählt in der Vermögensentwicklung erst ab seinem ersten Umsatz. Davo
 - Konten ganz ohne Umsätze gelten für den ganzen Zeitraum (ihr aktueller Saldo ist alles, was bekannt ist). Sie stehen in den Hinweisen unten, damit man ihren Beginn bei Bedarf einstellen kann.
 - Die Einstellung wird wie die Filter gemerkt. Depots haben ihre eigenen Stände und brauchen keinen Beginn.
 
+Neu in 0.7:
+
+- **Einzelbuchungen auf dem Cash-Konto:** Das Konto "Trade Republic Cash" und das Konto "Bitpanda Cash" haben jetzt Buchungen. Sie kommen aus den Zeilen des CSV-Exports, die das Depot-Plugin ab Version 0.19 speichert (nur lesend). Zu Interactive Brokers gibt es keine Einzelbuchungen (der Bericht liefert nur den Tageswert); dort bleibt es beim Verlauf.
+- **Einordnung:** Einzahlung und Auszahlung sowie Kauf und Verkauf sind **Umbuchungen** (weder Einnahme noch Ausgabe; die Einzahlung steht auf dem Girokonto schon). Dividende, Zinsen und Prämie sind **Einnahmen**, Gebühr und Steuer (auch der Steuerausgleich) **Ausgaben**, jeweils in eigenen Kategorien "Depot-Cash: Dividenden", "… Zinsen", "… Prämien", "… Gebühren", "… Steuern". Gebühr und Steuer einer Zeile stehen als eigene Buchung daneben. Jede andere Zeilenart mit einem Betrag (zum Beispiel Kartenzahlung) steht unter "Nicht zugeordnet", nichts wird geraten; die Hinweise unten nennen die Arten. Zeilen ohne Geldwirkung (Einlieferung, Belohnung in Kryptowerten) ergeben keine Buchung. Die Summe aller Buchungen eines Kontos ist das Cash laut CSV.
+- **Neue Karte "Depot-Cash: Zu- und Abflüsse":** Balken je Monat für Einzahlungen und Auszahlungen (umschaltbar auf Käufe und Verkäufe) mit Tabelle; ein Klick auf einen Balken zeigt die einzelnen Buchungen. Die Karte erscheint nur, wenn es solche Buchungen gibt, und richtet sich nach Zeitraum und Konten oben, nicht nach den Kategorien.
+- **Wirkung auf Einnahmen und Ausgaben:** Dividenden, Zinsen und Prämien des Cash erhöhen die Einnahmen, Gebühren und Steuern die Ausgaben, solange das Cash-Konto in der Kontoauswahl angehakt ist. Die Salden (Vermögensentwicklung) bleiben die gespeicherten Stände des Depot-Plugins.
+- **Voraussetzung:** Hibiscus-Depot ab Version 0.19 (die Tabelle der CSV-Zeilen); bei einer älteren Version bleibt das Cash-Konto ohne Buchungen. Das Cash stimmt nur, wenn der CSV-Export mit der Kontoeröffnung beginnt (dort fehlt sonst der Anfangsbestand).
+
 Neu in 0.6:
 
 - **Neue Namen:** Das Konto mit dem Cash eines Depots heißt jetzt "Trade Republic Cash", "Bitpanda Cash", "Interactive Brokers Cash" (vorher "… Bargeld"), die Gruppe in der Kontoauswahl "Depot-Cash" (vorher "Depot-Bargeld"). Sonst ändert sich nichts; die Werte sind dieselben. Passend zum Depot-Plugin ab 0.26, das im Depot-Modul eigene Ansichten "Cash aller Depots" und "<Depot> Cash" hat.
@@ -52,7 +60,7 @@ Neu in 0.4:
 
 - **Depots in der Vermögensentwicklung:** Das Cockpit liest die gespeicherten Depotstände des Plugins Hibiscus-Depot (Tabellen `hibdepot_stand` und `hibdepot_depot` in derselben Hibiscus-Datenbank, nur lesend) und zeigt jedes Depot als eigenes Konto der Gruppe "Depots". Damit steht der Depotwert in der Vermögensentwicklung (Monatsenden und frei gewählte Zeiträume), in der Konten-Tabelle und in der Kontoauswahl, wo sich jedes Depot einzeln ein- und ausschalten lässt.
 - **Alle Stände zählen:** Jeder gespeicherte Stand geht ein, egal wann er abgerufen oder von Hand eingetragen wurde. Zwischen zwei Ständen wird **linear nach Tagen interpoliert**. Nach dem letzten Stand gilt dessen Wert unverändert bis heute. Vor dem ersten Stand ist nichts bekannt und es wird nichts zurückgerechnet: Das Depot zählt erst ab seinem ersten Stand, das Vermögen springt dort.
-- **Keine Buchungen:** Depots haben hier nur Salden. Einnahmen, Ausgaben und Kategorien bleiben unberührt, es wird nichts doppelt gezählt.
+- **Keine Buchungen:** Depots (die Papiere) haben hier nur Salden. Einnahmen, Ausgaben und Kategorien bleiben unberührt, es wird nichts doppelt gezählt. Das Cash-Konto hat ab 0.7 Buchungen (siehe "Neu in 0.7").
 - **Hinweise:** Unter "Hinweise zu den Daten" steht je Depot, wie viele Stände es gibt, ab wann, wie viele Tage interpoliert wurden und wie alt der letzte Stand ist (Warnung ab 7 Tagen). Stände in anderer Währung als Euro bleiben draußen (nicht umgerechnet). Ist das Depot-Plugin nicht installiert oder leer, arbeitet das Cockpit wie vorher.
 - Die Berechnung (`DepotReihe`) und das Einlesen (`DepotLeser`) sind ohne laufendes Jameica getestet, mit erfundenen Daten: `tools/run-tests.sh`.
 
