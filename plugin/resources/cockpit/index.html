@@ -125,12 +125,12 @@ svg text.pl{fill:#fff;font-weight:600;font-size:11px;pointer-events:none}svg tex
 </header>
 
 <div class="filters" role="group" aria-label="Filter für alle Auswertungen">
-  <label class="f"><span>Zeitraum</span><select id="fPreset"></select></label>
+  <label class="f" title="Der Zeitraum, für den alle Auswertungen gelten."><span>Zeitraum</span><select id="fPreset"></select></label>
   <span class="f" id="fCustom" hidden><span>von / bis</span><span style="display:flex;gap:6px"><input type="date" id="fFrom" aria-label="von"><input type="date" id="fTo" aria-label="bis"></span></span>
-  <label class="f"><span>Vergleich mit</span><select id="fCmp"><option value="prev">Vorperiode</option><option value="year">Vorjahreszeitraum</option></select></label>
-  <details class="f dd" id="ddAcc"><summary><span class="muted">Konten</span><b id="accSum">Alle</b></summary><div class="panel" id="accPanel"></div></details>
-  <details class="f dd" id="ddCat"><summary><span class="muted">Kategorien</span><b id="catSum">Alle</b></summary><div class="panel" id="catPanel"></div></details>
-  <button class="btn" id="fReset" type="button">Zurücksetzen</button>
+  <label class="f" title="Womit die Kategorien im Vergleich gegenübergestellt werden: die Zeit davor oder derselbe Zeitraum im Vorjahr."><span>Vergleich mit</span><select id="fCmp"><option value="prev">Vorperiode</option><option value="year">Vorjahreszeitraum</option></select></label>
+  <details class="f dd" id="ddAcc"><summary title="Wählt die Konten, die in allen Auswertungen zählen."><span class="muted">Konten</span><b id="accSum">Alle</b></summary><div class="panel" id="accPanel"></div></details>
+  <details class="f dd" id="ddCat"><summary title="Wählt die Kategorien, die in den Auswertungen zählen. Die Vermögensentwicklung ist davon nicht betroffen."><span class="muted">Kategorien</span><b id="catSum">Alle</b></summary><div class="panel" id="catPanel"></div></details>
+  <button class="btn" id="fReset" type="button" title="Setzt Zeitraum, Vergleich, Konten, Kategorien und die Ansicht der Kategorien auf die Grundeinstellung zurück (letzte 12 Monate, alle Konten und Kategorien, Ausgaben).">Zurücksetzen</button>
   <span class="range" id="rangeLabel" aria-live="polite"></span>
 </div>
 
@@ -139,7 +139,7 @@ svg text.pl{fill:#fff;font-weight:600;font-size:11px;pointer-events:none}svg tex
   <div class="grid">
     <section class="card c-a" id="cardA" aria-labelledby="hA">
       <div class="ch"><div><h2 id="hA">Einnahmen und Ausgaben je Monat</h2><p class="hint">Klick auf einen Balken zeigt die Buchungen. Umbuchungen zwischen eigenen Konten sind nicht enthalten.</p></div>
-        <div class="seg" data-card="A"><button type="button" data-v="chart" aria-pressed="true">Diagramm</button><button type="button" data-v="table" aria-pressed="false">Tabelle</button></div></div>
+        <div class="seg" data-card="A"><button type="button" data-v="chart" aria-pressed="true" title="Zeigt Einnahmen und Ausgaben je Monat als Diagramm.">Diagramm</button><button type="button" data-v="table" aria-pressed="false" title="Zeigt Einnahmen und Ausgaben je Monat als Tabelle.">Tabelle</button></div></div>
       <div class="legend" id="legA"></div><div id="bodyA"></div>
     </section>
     <section class="card c-b" id="cardB" aria-labelledby="hB">
@@ -148,25 +148,25 @@ svg text.pl{fill:#fff;font-weight:600;font-size:11px;pointer-events:none}svg tex
     </section>
     <section class="card c-c" id="cardC" aria-labelledby="hC">
       <div class="ch"><div><h2 id="hC">Vermögensentwicklung</h2><p class="hint">Monatsendstände der gewählten Konten. Die Kategorien wirken hier nicht.</p></div>
-        <div class="seg" data-card="C"><button type="button" data-v="chart" aria-pressed="true">Diagramm</button><button type="button" data-v="table" aria-pressed="false">Tabelle</button></div></div>
+        <div class="seg" data-card="C"><button type="button" data-v="chart" aria-pressed="true" title="Zeigt die Vermögensentwicklung als Diagramm.">Diagramm</button><button type="button" data-v="table" aria-pressed="false" title="Zeigt die Vermögensentwicklung als Tabelle.">Tabelle</button></div></div>
       <div id="sumC"></div><div class="legend" id="legC"></div><div id="bodyC"></div>
     </section>
     <section class="card c-d" id="cardD" aria-labelledby="hD">
       <div class="ch"><div><h2 id="hD">Kategorien im Vergleich</h2><p class="hint">Aktueller Zeitraum gegen den Vergleichszeitraum. Klick auf eine Kategorie mit Unterkategorien öffnet die Aufschlüsselung, sonst die Buchungen. Haupt = oberste Ebene, Unter = einzelne Kategorie.</p></div>
-        <div class="tools"><div class="seg" data-card="D"><button type="button" data-v="bars" aria-pressed="true">Balken</button><button type="button" data-v="pie" aria-pressed="false">Kreis</button></div>
-        <div class="seg" id="segMode"><button type="button" data-v="A" aria-pressed="true">Ausgaben</button><button type="button" data-v="E" aria-pressed="false">Einnahmen</button></div>
-        <div class="seg" id="segLevel"><button type="button" data-v="parent" aria-pressed="true">Haupt</button><button type="button" data-v="child" aria-pressed="false">Unter</button></div></div></div>
+        <div class="tools"><div class="seg" data-card="D"><button type="button" data-v="bars" aria-pressed="true" title="Zeigt die Kategorien als Balken, aktueller Zeitraum gegen den Vergleichszeitraum.">Balken</button><button type="button" data-v="pie" aria-pressed="false" title="Zeigt den Anteil der Kategorien am aktuellen Zeitraum als Kreis.">Kreis</button></div>
+        <div class="seg" id="segMode"><button type="button" data-v="A" aria-pressed="true" title="Zeigt die Kategorien der Ausgaben.">Ausgaben</button><button type="button" data-v="E" aria-pressed="false" title="Zeigt die Kategorien der Einnahmen.">Einnahmen</button></div>
+        <div class="seg" id="segLevel"><button type="button" data-v="parent" aria-pressed="true" title="Fasst die Unterkategorien in ihrer Hauptkategorie zusammen.">Haupt</button><button type="button" data-v="child" aria-pressed="false" title="Zeigt die Unterkategorien einzeln.">Unter</button></div></div></div>
       <div class="legend" id="legD"></div><div id="bodyD"></div><div class="scroll tall" id="tblD" style="margin-top:10px"></div>
     </section>
     <section class="card" id="cardF" aria-labelledby="hF" hidden>
       <div class="ch"><div><h2 id="hF">Zu- und Abflüsse</h2><p class="hint" id="hintF"></p></div>
-        <div class="tools"><div class="seg" id="segCash"><button type="button" data-v="ALLE" aria-pressed="true">Alle Buchungen</button><button type="button" data-v="GELD" aria-pressed="false">Ein- und Auszahlungen</button><button type="button" data-v="HANDEL" aria-pressed="false">Käufe und Verkäufe</button></div>
-        <div class="seg" data-card="F"><button type="button" data-v="chart" aria-pressed="true">Diagramm</button><button type="button" data-v="table" aria-pressed="false">Tabelle</button></div></div></div>
+        <div class="tools"><div class="seg" id="segCash"><button type="button" data-v="ALLE" aria-pressed="true" title="Zeigt alles, was auf die gewählten Konten kommt und von ihnen abgeht, auch Umbuchungen, Einnahmen und Ausgaben.">Alle Buchungen</button><button type="button" data-v="GELD" aria-pressed="false" title="Zeigt nur Umbuchungen ohne Käufe und Verkäufe: Geld, das zwischen deinen Konten oder zwischen Konto und Depot-Cash wandert.">Ein- und Auszahlungen</button><button type="button" data-v="HANDEL" aria-pressed="false" title="Zeigt nur Käufe und Verkäufe von Papieren: Das Geld wechselt nur zwischen Cash und Papieren des Depots.">Käufe und Verkäufe</button></div>
+        <div class="seg" data-card="F"><button type="button" data-v="chart" aria-pressed="true" title="Zeigt die Zu- und Abflüsse als Diagramm.">Diagramm</button><button type="button" data-v="table" aria-pressed="false" title="Zeigt die Zu- und Abflüsse als Tabelle.">Tabelle</button></div></div></div>
       <div class="legend" id="legF"></div><div id="bodyF"></div><div id="abgF"></div>
     </section>
     <section class="card" id="cardE" aria-labelledby="hE">
       <div class="ch"><div><h2 id="hE">Monatsübersicht nach Kategorien</h2><p class="hint">Beträge in Euro. Klick auf eine Zahl zeigt die Buchungen, der Pfeil klappt Unterkategorien auf.</p></div>
-        <div class="tools"><button class="btn" type="button" id="btnExpand">Alle aufklappen</button></div></div>
+        <div class="tools"><button class="btn" type="button" id="btnExpand" title="Klappt in der Monatsübersicht alle Unterkategorien auf oder wieder zu.">Alle aufklappen</button></div></div>
       <div class="scroll" id="bodyE"></div>
     </section>
   </div>
@@ -177,18 +177,18 @@ svg text.pl{fill:#fff;font-weight:600;font-size:11px;pointer-events:none}svg tex
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="sbd" id="sbd" hidden></div>
 <aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" hidden>
-  <header><h2 id="shT"></h2><button class="btn" id="shX" type="button" aria-label="Schließen">✕</button></header>
+  <header><h2 id="shT"></h2><button class="btn" id="shX" type="button" aria-label="Schließen" title="Schließt die Liste der Buchungen.">✕</button></header>
   <div class="sb" id="shB"></div><footer id="shF"></footer>
 </aside>
 
 <div class="sbd d" id="dbd" hidden></div>
 <section class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dgT" hidden>
-  <header><div><h2 id="dgT"></h2><nav class="crumbs" id="dgC" aria-label="Ebene wählen"></nav></div><button class="btn" id="dgX" type="button" aria-label="Schließen">✕</button></header>
+  <header><div><h2 id="dgT"></h2><nav class="crumbs" id="dgC" aria-label="Ebene wählen"></nav></div><button class="btn" id="dgX" type="button" aria-label="Schließen" title="Schließt die Aufschlüsselung.">✕</button></header>
   <div class="dgb">
-    <div class="dgtools"><div class="seg" id="dgSeg"><button type="button" data-v="bars" aria-pressed="true">Balken</button><button type="button" data-v="pie" aria-pressed="false">Kreis</button></div><span class="hint" id="dgHint"></span></div>
+    <div class="dgtools"><div class="seg" id="dgSeg"><button type="button" data-v="bars" aria-pressed="true" title="Zeigt die Aufschlüsselung als Balken.">Balken</button><button type="button" data-v="pie" aria-pressed="false" title="Zeigt die Aufschlüsselung als Kreis.">Kreis</button></div><span class="hint" id="dgHint"></span></div>
     <div class="legend" id="dgLeg"></div><div id="dgChart"></div><div class="scroll tall" id="dgTbl" style="margin-top:10px"></div>
   </div>
-  <footer><button class="btn" id="dgSheet" type="button">Buchungen anzeigen</button><b id="dgSum"></b></footer>
+  <footer><button class="btn" id="dgSheet" type="button" title="Zeigt die einzelnen Buchungen hinter dieser Auswahl.">Buchungen anzeigen</button><b id="dgSum"></b></footer>
 </section>
 
 <script>window.COCKPIT_DATA = /*COCKPIT_DATA*/null;window.COCKPIT_STATE = /*COCKPIT_STATE*/null;</script>

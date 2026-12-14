@@ -6,6 +6,8 @@ Ziel: Quicken-ähnliche Auswertungen (Einnahmen/Ausgaben je Monat, Vermögensent
 
 ## Stand
 
+Version 0.9: **Hilfezeilen an allen Schaltern.** Hält man die Maus kurz über einen Schalter, steht dort in ein bis zwei Sätzen, was er tut: der Knopf unter dem Cockpit in Jameica und die gut 20 Schalter auf der Cockpit-Seite selbst (Diagramm/Tabelle, Balken/Kreis, Ausgaben/Einnahmen, Haupt/Unter, die Auswahl der Zu- und Abflüsse, Zurücksetzen, Alle aufklappen, Schließen, Buchungen anzeigen) sowie die Auswahlfelder Zeitraum, Vergleich, Konten und Kategorien. Ein Test sorgt dafür, dass kein neuer Schalter ohne Hilfezeile entsteht. Sonst ändert sich nichts.
+
 Version 0.8: Die Karte "Zu- und Abflüsse" gilt jetzt für alle Konten, mit Netto-Linie und einem Abgleich je Konto gegen den Saldo (siehe "Neu in 0.8"). Version 0.7: Das Cash-Konto von Trade Republic und Bitpanda hat Einzelbuchungen aus den CSV-Zeilen (siehe "Neu in 0.7"). Version 0.6: Das Cash der Depots heißt jetzt "<Depot> Cash" in der Gruppe "Depot-Cash" (siehe "Neu in 0.6"). Version 0.5: Das Bargeld der Depots steht als eigenes Konto je Depot im Cockpit (siehe "Neu in 0.5"). Version 0.4: Das Cockpit liest **echte Daten aus der Hibiscus-Datenbank** (nur lesend, es wird nichts verändert). Neu in 0.4: Die Depotstände des Schwester-Plugins Hibiscus-Depot erscheinen in der Vermögensentwicklung und in der Kontoauswahl (siehe unten). Neu in 0.3: Kategorien in beliebiger Tiefe, Kreisdiagramm, Drilldown-Fenster, gemerkte Filter und ein Icon im Navigationsbaum. Die Daten bleiben auf dem eigenen Rechner; die erzeugte Seite liegt im Arbeitsordner des Plugins (`cockpit/cockpit.html`) und wird bei jedem Öffnen neu geschrieben.
 
 Regeln bei der Datenübernahme:

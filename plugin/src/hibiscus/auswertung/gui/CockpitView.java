@@ -171,7 +171,8 @@ public class CockpitView extends AbstractView
     try
     {
       ButtonArea buttons = new ButtonArea();
-      buttons.addButton(new Button(embedded ? "Im Standardbrowser \u00f6ffnen" : "Cockpit im Standardbrowser \u00f6ffnen", open, null, !embedded));
+      buttons.addButton(new HilfeButton(embedded ? "Im Standardbrowser \u00f6ffnen" : "Cockpit im Standardbrowser \u00f6ffnen",
+          "\u00d6ffnet das Cockpit in deinem Standardbrowser, zum Beispiel f\u00fcr ein gr\u00f6\u00dferes Fenster.", open, null, !embedded));
       buttons.paint(parent);
     }
     catch (Exception e)
