@@ -146,6 +146,25 @@ public class CockpitView extends AbstractView
           return null;
         }
       };
+      // Doppelklick auf eine Buchung oder ein Konto: die Seite fragt hier an, Hibiscus oeffnet den Umsatz oder die Umsatzliste.
+      // Antwort: null, wenn der Sprung unterwegs ist, sonst ein Hinweis, den die Seite anzeigt.
+      new BrowserFunction(browser, "cockpitOeffne")
+      {
+        public Object function(Object[] args)
+        {
+          try
+          {
+            if (args != null && args.length > 1 && args[0] instanceof String && args[1] instanceof Number)
+              return CockpitSprung.oeffnen((String) args[0], ((Number) args[1]).intValue());
+            return "Dieser Doppelklick wird nicht verstanden.";
+          }
+          catch (Throwable t)
+          {
+            Logger.warn("unable to open entry from cockpit: " + t.getMessage());
+            return "Der Sprung nach Hibiscus ist fehlgeschlagen.";
+          }
+        }
+      };
       browser.setUrl(url);
       embedded = true;
     }
