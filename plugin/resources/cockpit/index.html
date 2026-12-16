@@ -32,10 +32,12 @@ summary::-webkit-details-marker{display:none}summary::after{content:"▾";color:
 .k-l{color:var(--ink2);font-size:12px}.k-v{font-size:24px;font-weight:600;margin:2px 0}.k-d{color:var(--ink2);font-size:12px}
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
 .card{grid-column:span 12;background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:14px 16px;min-width:0}
-/* Raster nach Fensterbreite: schmal = alles untereinander, mittel = Konten etwas breiter, breit = wie bisher */
-@media(min-width:1000px){.c-a{grid-column:span 7}.c-b{grid-column:span 5}}
-@media(min-width:1100px){.c-c,.c-d{grid-column:span 6}}
-@media(min-width:1400px){.c-a{grid-column:span 8}.c-b{grid-column:span 4}}
+/* Raster nach Fensterbreite: schmal = alles untereinander, mittel = Konten etwas breiter, breit = wie bisher.
+   Die Klassen beschreiben den Platz, nicht die Karte: c-main = grosse Karte oben links (Vermoegensentwicklung, seit 16.12.2026 vor
+   Einnahmen und Ausgaben), c-side = Konten daneben, c-half = die Karten der zweiten Zeile. Die Reihenfolge der Karten bestimmt das HTML. */
+@media(min-width:1000px){.c-main{grid-column:span 7}.c-side{grid-column:span 5}}
+@media(min-width:1100px){.c-half{grid-column:span 6}}
+@media(min-width:1400px){.c-main{grid-column:span 8}.c-side{grid-column:span 4}}
 /* Jede Karte misst ihre eigene Breite; Tabellen blenden darin Nebenspalten aus, statt nach rechts zu scrollen */
 .card,.dlg,.sheet{container-type:inline-size}
 @container (max-width:620px){.x1{display:none}}
@@ -137,21 +139,21 @@ svg text.pl{fill:#fff;font-weight:600;font-size:11px;pointer-events:none}svg tex
 <main>
   <section class="kpis" id="kpis" aria-label="Kennzahlen"></section>
   <div class="grid">
-    <section class="card c-a" id="cardA" aria-labelledby="hA">
-      <div class="ch"><div><h2 id="hA">Einnahmen und Ausgaben je Monat</h2><p class="hint">Klick auf einen Balken zeigt die Buchungen. Umbuchungen zwischen eigenen Konten sind nicht enthalten.</p></div>
-        <div class="seg" data-card="A"><button type="button" data-v="chart" aria-pressed="true" title="Zeigt Einnahmen und Ausgaben je Monat als Diagramm.">Diagramm</button><button type="button" data-v="table" aria-pressed="false" title="Zeigt Einnahmen und Ausgaben je Monat als Tabelle.">Tabelle</button></div></div>
-      <div class="legend" id="legA"></div><div id="bodyA"></div>
-    </section>
-    <section class="card c-b" id="cardB" aria-labelledby="hB">
-      <div class="ch"><div><h2 id="hB">Konten</h2><p class="hint">Häkchen schaltet ein Konto im Filter ein oder aus. Unter dem Namen steht, ab wann es in der Vermögensentwicklung zählt.</p></div></div>
-      <div class="scroll" id="bodyB"></div>
-    </section>
-    <section class="card c-c" id="cardC" aria-labelledby="hC">
+    <section class="card c-main" id="cardC" aria-labelledby="hC">
       <div class="ch"><div><h2 id="hC">Vermögensentwicklung</h2><p class="hint">Monatsendstände der gewählten Konten. Die Kategorien wirken hier nicht.</p></div>
         <div class="seg" data-card="C"><button type="button" data-v="chart" aria-pressed="true" title="Zeigt die Vermögensentwicklung als Diagramm.">Diagramm</button><button type="button" data-v="table" aria-pressed="false" title="Zeigt die Vermögensentwicklung als Tabelle.">Tabelle</button></div></div>
       <div id="sumC"></div><div class="legend" id="legC"></div><div id="bodyC"></div>
     </section>
-    <section class="card c-d" id="cardD" aria-labelledby="hD">
+    <section class="card c-side" id="cardB" aria-labelledby="hB">
+      <div class="ch"><div><h2 id="hB">Konten</h2><p class="hint">Häkchen schaltet ein Konto im Filter ein oder aus. Unter dem Namen steht, ab wann es in der Vermögensentwicklung zählt.</p></div></div>
+      <div class="scroll" id="bodyB"></div>
+    </section>
+    <section class="card c-half" id="cardA" aria-labelledby="hA">
+      <div class="ch"><div><h2 id="hA">Einnahmen und Ausgaben je Monat</h2><p class="hint">Klick auf einen Balken zeigt die Buchungen. Umbuchungen zwischen eigenen Konten sind nicht enthalten.</p></div>
+        <div class="seg" data-card="A"><button type="button" data-v="chart" aria-pressed="true" title="Zeigt Einnahmen und Ausgaben je Monat als Diagramm.">Diagramm</button><button type="button" data-v="table" aria-pressed="false" title="Zeigt Einnahmen und Ausgaben je Monat als Tabelle.">Tabelle</button></div></div>
+      <div class="legend" id="legA"></div><div id="bodyA"></div>
+    </section>
+    <section class="card c-half" id="cardD" aria-labelledby="hD">
       <div class="ch"><div><h2 id="hD">Kategorien im Vergleich</h2><p class="hint">Aktueller Zeitraum gegen den Vergleichszeitraum. Klick auf eine Kategorie mit Unterkategorien öffnet die Aufschlüsselung, sonst die Buchungen. Haupt = oberste Ebene, Unter = einzelne Kategorie.</p></div>
         <div class="tools"><div class="seg" data-card="D"><button type="button" data-v="bars" aria-pressed="true" title="Zeigt die Kategorien als Balken, aktueller Zeitraum gegen den Vergleichszeitraum.">Balken</button><button type="button" data-v="pie" aria-pressed="false" title="Zeigt den Anteil der Kategorien am aktuellen Zeitraum als Kreis.">Kreis</button></div>
         <div class="seg" id="segMode"><button type="button" data-v="A" aria-pressed="true" title="Zeigt die Kategorien der Ausgaben.">Ausgaben</button><button type="button" data-v="E" aria-pressed="false" title="Zeigt die Kategorien der Einnahmen.">Einnahmen</button></div>
