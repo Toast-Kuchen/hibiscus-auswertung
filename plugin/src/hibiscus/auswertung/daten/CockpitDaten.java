@@ -142,6 +142,8 @@ public class CockpitDaten
     List<String> depots = new ArrayList<String>();
     List<String> fremd = new ArrayList<String>();
     List<String> deaktiviert = new ArrayList<String>();
+    List<String> gespiegelt = new ArrayList<String>();
+    Set<Integer> spiegel = SpiegelKonten.lese(abfrage());
     Set<Integer> ausgeblendet = new HashSet<Integer>();
     int anzUmsaetze = 0, anzOhneKat = 0, anzUmbuchung = 0, anzDepotViewer = 0, anzKatFehler = 0, anzOhneDatum = 0;
     double summeOhneKat = 0d;
@@ -162,6 +164,13 @@ public class CockpitDaten
       {
         deaktiviert.add(name);
         ausgeblendet.add(Integer.valueOf(Integer.parseInt(konto.getID())));
+        continue;
+      }
+
+      // Konten, in die das Depot-Plugin Cash oder Depotwert eines Brokers als Saldo schreibt, sind Kopien von Werten aus dem Depot-Plugin: nicht noch einmal zaehlen.
+      if (spiegel.contains(Integer.valueOf(Integer.parseInt(konto.getID()))))
+      {
+        gespiegelt.add(name);
         continue;
       }
 
@@ -327,6 +336,8 @@ public class CockpitDaten
     diag.add(anzKonten + " Konten und " + anzUmsaetze + " Ums\u00e4tze \u00fcbernommen.");
     if (deaktiviert.size() > 0)
       diag.add("Deaktivierte Konten sind ausgeblendet (in Hibiscus wieder aktivierbar): " + join(deaktiviert) + ".");
+    if (gespiegelt.size() > 0)
+      diag.add("Konten, in die das Depot-Plugin Werte schreibt, sind nicht mitgez\u00e4hlt (ihr Saldo ist eine Kopie; Cash und Depotwert kommen aus dem Depot-Plugin): " + join(gespiegelt) + ".");
     if (depots.size() > 0)
       diag.add("Depotkonten von Hibiscus ausgelassen (sie haben keine Ums\u00e4tze; ihre Werte kommen, wenn vorhanden, aus dem Depot-Plugin): " + join(depots) + ".");
     for (String h : depotHinweise)
@@ -484,18 +495,10 @@ public class CockpitDaten
     return sb.toString();
   }
 
-  /**
-   * Liest die Depotstaende des Depot-Plugins und haengt je Depot ein Pseudo-Konto an. Fehlt das Plugin oder hat es noch
-   * keine Staende, bleibt alles wie es war.
-   * @param konten die Kontenliste, bekommt die Depots am Ende.
-   * @param hinweise bekommt die Zeilen fuer "Hinweise zu den Daten".
-   * @param ausgeblendet die Nummern deaktivierter Hibiscus-Konten; deren Depots bleiben weg.
-   * @param cashKategorien bekommt die Nummern der eigenen Kategorien, die eine Cash-Buchung benutzt.
-   * @return die Zahl der angehaengten Depots.
-   */
-  private static int depotsEinlesen(List<Kto> konten, List<String> hinweise, final Set<Integer> ausgeblendet, Set<Integer> cashKategorien)
+  /** @return die Abfrage auf die Datenbank von Hibiscus (nur lesend). */
+  private static DepotLeser.Abfrage abfrage()
   {
-    DepotLeser.Abfrage abfrage = new DepotLeser.Abfrage()
+    return new DepotLeser.Abfrage()
     {
       @SuppressWarnings("unchecked")
       public List<Object[]> zeilen(String sql) throws Exception
@@ -519,6 +522,20 @@ public class CockpitDaten
         });
       }
     };
+  }
+
+  /**
+   * Liest die Depotstaende des Depot-Plugins und haengt je Depot ein Pseudo-Konto an. Fehlt das Plugin oder hat es noch
+   * keine Staende, bleibt alles wie es war.
+   * @param konten die Kontenliste, bekommt die Depots am Ende.
+   * @param hinweise bekommt die Zeilen fuer "Hinweise zu den Daten".
+   * @param ausgeblendet die Nummern deaktivierter Hibiscus-Konten; deren Depots bleiben weg.
+   * @param cashKategorien bekommt die Nummern der eigenen Kategorien, die eine Cash-Buchung benutzt.
+   * @return die Zahl der angehaengten Depots.
+   */
+  private static int depotsEinlesen(List<Kto> konten, List<String> hinweise, final Set<Integer> ausgeblendet, Set<Integer> cashKategorien)
+  {
+    DepotLeser.Abfrage abfrage = abfrage();
     List<DepotLeser.Depot> liste;
     try
     {
