@@ -202,6 +202,9 @@ public class CashBuchungen
    */
   public static Ergebnis lese(DepotLeser.Abfrage abfrage, int depotNummer, String depotName) throws Exception
   {
+    // Vorher nachsehen (ein gescheiterter Befehl wird von Jameica als Fehler protokolliert, siehe Tabellen).
+    if (!Tabellen.tabelleDa(abfrage, "hibdepot_csv_buchung"))
+      throw new Exception("Tabelle hibdepot_csv_buchung fehlt");
     Ergebnis erg = new Ergebnis();
     List<Object[]> rows = abfrage.zeilen("select tag, art, name, betrag, gebuehr, steuer from hibdepot_csv_buchung where konto_id = "
         + depotNummer + " order by tag, zeit, transaktion");
