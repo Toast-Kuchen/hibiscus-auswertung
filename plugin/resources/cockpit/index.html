@@ -529,7 +529,9 @@ function renderB(ctx) {
 function renderC(ctx) {
   const host = $('#bodyC'), sum = $('#sumC'), leg = $('#legC'); host.replaceChildren(); sum.replaceChildren(); leg.replaceChildren();
   if (!state.acc.size) { host.append(empty('Kein Konto ausgewählt.')); return; }
-  const accs = accSet(), at = (d, liab) => accs.filter(a => LIAB.has(a.typ) === liab).reduce((s, a) => s + saldoAt(a.id, d), 0);
+  // Kreditkarten und Darlehen zaehlen nur im Minus als Verbindlichkeit; mit Guthaben (zum Beispiel eine aufgeladene Karte) sind sie Vermoegen.
+  // Sonst stuende ein Guthaben als orange Saeule nach oben, und der Punkt des Nettovermoegens (Summe beider) schlosse nicht mit den Saeulen ab.
+  const accs = accSet(), at = (d, liab) => accs.reduce((s, a) => { const v = saldoAt(a.id, d); return (LIAB.has(a.typ) && v < 0) === liab ? s + v : s; }, 0);
   const d0 = addDays(ctx.from, -1), d1 = ctx.to;
   const r = (n, a, b) => h('tr', { class: n === 'Nettovermögen' ? 'tot' : '' }, h('td', { text: n }), h('td', { text: EUR2(a) }), h('td', { text: EUR2(b) }), h('td', { text: sgn(b - a, EUR2) }));
   sum.append(h('div', { class: 'scroll', style: 'margin-bottom:8px' }, table(['', fd(d0), fd(d1), 'Differenz'], [r('Vermögen', at(d0, false), at(d1, false)), r('Verbindlichkeiten', at(d0, true), at(d1, true)), r('Nettovermögen', at(d0, false) + at(d0, true), at(d1, false) + at(d1, true))])));

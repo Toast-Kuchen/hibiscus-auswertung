@@ -26,6 +26,9 @@ javac -nowarn -encoding ISO-8859-1 --release 11 -cp "$H2" -d "$OUT" \
   "$ROOT/test/hibiscus/auswertung/daten/CashBuchungenTest.java" \
   "$ROOT/test/hibiscus/auswertung/daten/SpiegelKontenTest.java" \
   "$ROOT/test/hibiscus/auswertung/daten/TabellenTest.java" \
+  "$ROOT/plugin/src/hibiscus/auswertung/menue/Weiterleitung.java" \
+  "$ROOT/test/hibiscus/auswertung/menue/WeiterleitungTest.java" \
+  "$ROOT/test/hibiscus/auswertung/menue/MenueXmlTest.java" \
   "$ROOT/test/hibiscus/auswertung/gui/HilfeTest.java"
 
 java -cp "$OUT:$H2" hibiscus.auswertung.daten.DepotReiheTest
@@ -33,4 +36,6 @@ java -cp "$OUT:$H2" hibiscus.auswertung.daten.DepotLeserTest
 java -cp "$OUT:$H2" hibiscus.auswertung.daten.CashBuchungenTest
 java -cp "$OUT:$H2" hibiscus.auswertung.daten.SpiegelKontenTest
 java -cp "$OUT:$H2" hibiscus.auswertung.daten.TabellenTest
+java -cp "$OUT:$H2" hibiscus.auswertung.menue.WeiterleitungTest
+java -cp "$OUT:$H2" hibiscus.auswertung.menue.MenueXmlTest "$ROOT/plugin/plugin.xml" "$ROOT/plugin/src" "$ROOT/plugin/resources/img"
 java -cp "$OUT:$H2" hibiscus.auswertung.gui.HilfeTest "$ROOT/plugin/src/hibiscus/auswertung/gui" "$ROOT/plugin/resources/cockpit/index.html"
