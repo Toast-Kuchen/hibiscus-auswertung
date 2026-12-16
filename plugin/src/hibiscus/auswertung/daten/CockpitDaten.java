@@ -108,6 +108,9 @@ public class CockpitDaten
     ////////////////////////////////////////////////////////////////////////
     // Kategorien
     Map<Integer, Kat> kats = new LinkedHashMap<Integer, Kat>();
+    // Kategorien mit dem Haeckchen "In Auswertungen ignorieren"; was darunter liegt, erbt es (siehe Ausschluss)
+    Set<Integer> mitHaken = new HashSet<Integer>();
+    boolean haekchenFehler = false;
     DBIterator<UmsatzTyp> kit = UmsatzTypUtil.getAll();
     while (kit.hasNext())
     {
@@ -120,12 +123,13 @@ public class CockpitDaten
       k.typ = ut.getTyp();
       try
       {
-        k.skip = UmsatzTypUtil.isExcludedFromReports(ut);
+        if (ut.hasFlag(UmsatzTyp.FLAG_SKIP_REPORTS))
+          mitHaken.add(Integer.valueOf(k.id));
       }
       catch (Throwable t)
       {
-        // aeltere Hibiscus-Version ohne diese Funktion
-        k.skip = false;
+        // aeltere Hibiscus-Version ohne das Haekchen: Umbuchungen sind dann nicht erkennbar (steht unter den Hinweisen)
+        haekchenFehler = true;
       }
       kats.put(Integer.valueOf(k.id), k);
     }
@@ -135,6 +139,13 @@ public class CockpitDaten
       if (k.parent != null && !kats.containsKey(k.parent))
         k.parent = null;
     }
+    // Ausgeschlossen ist eine Kategorie mit dem Haeckchen und alles darunter
+    Map<Integer, Integer> eltern = new HashMap<Integer, Integer>();
+    for (Kat k : kats.values())
+      eltern.put(Integer.valueOf(k.id), k.parent);
+    Set<Integer> ausgeschlossen = Ausschluss.berechne(eltern, mitHaken);
+    for (Kat k : kats.values())
+      k.skip = ausgeschlossen.contains(Integer.valueOf(k.id));
 
     ////////////////////////////////////////////////////////////////////////
     // Konten und Umsaetze
@@ -344,7 +355,25 @@ public class CockpitDaten
       diag.add(h);
     if (anzDepotViewer > 0)
       diag.add(anzDepotViewer + " vom Depot-Viewer erzeugte Ums\u00e4tze wurden ignoriert (sonst w\u00e4ren sie doppelt gez\u00e4hlt).");
-    diag.add(anzUmbuchung + " Ums\u00e4tze sind Umbuchungen (Kategorien mit \"von Auswertungen ausschlie\u00dfen\") und z\u00e4hlen weder als Einnahme noch als Ausgabe.");
+    diag.add(anzUmbuchung + " Ums\u00e4tze sind Umbuchungen (Kategorien mit \"In Auswertungen ignorieren\") und z\u00e4hlen weder als Einnahme noch als Ausgabe.");
+    if (haekchenFehler)
+      diag.add("Diese Hibiscus-Version liefert das H\u00e4kchen \"In Auswertungen ignorieren\" nicht; Umbuchungen lassen sich hier nicht erkennen.");
+    else if (mitHaken.isEmpty())
+      diag.add("Keine Kategorie hat das H\u00e4kchen \"In Auswertungen ignorieren\"; alle Ums\u00e4tze mit Kategorie z\u00e4hlen als Einnahme oder Ausgabe.");
+    else
+    {
+      List<String> haken = new ArrayList<String>();
+      for (Integer id : mitHaken)
+      {
+        Kat hk = kats.get(id);
+        if (hk != null)
+          haken.add(hk.name);
+      }
+      java.util.Collections.sort(haken);
+      String namen = join(haken.size() > 12 ? haken.subList(0, 12) : haken);
+      diag.add("Kategorien mit dem H\u00e4kchen \"In Auswertungen ignorieren\" (die Unterkategorien erben es): " + namen
+          + (haken.size() > 12 ? " und " + (haken.size() - 12) + " weitere" : "") + ".");
+    }
     diag.add(anzOhneKat + " Ums\u00e4tze haben keine Kategorie (Nettobetrag " + betragText(summeOhneKat) + "). Sie stehen unter \"Nicht zugeordnet\".");
     if (anzKatFehler > 0)
       diag.add(anzKatFehler + " Ums\u00e4tze konnten wegen eines fehlerhaften Suchmusters in einer Kategorie nicht zugeordnet werden.");

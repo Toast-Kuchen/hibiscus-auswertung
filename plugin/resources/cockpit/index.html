@@ -24,8 +24,8 @@ select,input[type=date],.btn,summary{font:inherit;font-size:13px;color:var(--ink
 details.dd{position:relative}summary{list-style:none;cursor:pointer;display:flex;gap:6px;align-items:center;white-space:nowrap}
 summary::-webkit-details-marker{display:none}summary::after{content:"▾";color:var(--ink2)}
 .panel{position:absolute;z-index:30;top:100%;left:0;margin-top:4px;min-width:250px;max-height:62vh;overflow:auto;background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:8px;box-shadow:var(--shadow);color:var(--ink);font-size:13px}
-.panel .pl{display:flex;gap:6px;margin-bottom:6px}.panel fieldset{border:0;margin:6px 0 0;padding:0}.panel legend{font-size:11px;color:var(--ink2);padding:0}
-.chk{display:flex;gap:8px;align-items:center;padding:3px 2px;cursor:pointer}.chk.sub{padding-left:24px}.chk.par{font-weight:600}
+.panel .pl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.panel fieldset{border:0;margin:6px 0 0;padding:0}.panel legend{font-size:11px;color:var(--ink2);padding:0}
+.chk{display:flex;gap:8px;align-items:center;padding:3px 2px;cursor:pointer}.chk[hidden]{display:none}.chk.sub{padding-left:24px}.chk.par{font-weight:600;cursor:default}.chk.par .cn{cursor:pointer}.tgl{flex:none;width:16px;padding:0;border:0;background:none;color:var(--ink2);font:inherit;font-size:12px;line-height:1;text-align:center;cursor:pointer}.tgl.sp{cursor:default}
 .range{color:var(--ink2);font-size:12px;margin-left:auto;align-self:center}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}
 .kpi{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:12px 14px}
@@ -777,20 +777,39 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#s
 /* ---------- Filter ---------- */
 const allAcc = () => new Set(ACCS.map(a => a.id)), allCat = () => new Set(DATA.kategorien.map(c => c.id));
 function toggleAcc(id) { state.acc.has(id) ? state.acc.delete(id) : state.acc.add(id); syncFilters(); render(); }
+// Kategorien-Filter: Oberkategorien klappen auf und zu. Der Zustand gilt nur, solange die Seite offen ist; zu Beginn ist alles zugeklappt.
+const catOpen = new Set(), CATROW = new Map();
+function catVisible(id) { let p = CATS.get(id).parent; for (let i = 0; i < 100 && p != null; i++) { if (!catOpen.has(p)) return false; p = CATS.get(p).parent; } return true; }
+function applyOpen() {
+  CATROW.forEach((row, id) => {
+    row.hidden = !catVisible(id);
+    const t = row.querySelector('button.tgl'); if (!t) return;
+    const o = catOpen.has(id); t.textContent = o ? '▾' : '▸'; t.setAttribute('aria-expanded', o ? 'true' : 'false');
+  });
+}
+function toggleOpen(id) { catOpen.has(id) ? catOpen.delete(id) : catOpen.add(id); applyOpen(); }
+function openAll(on) { catOpen.clear(); if (on) for (const id of KIDS.keys()) catOpen.add(id); applyOpen(); }
 function buildPanels() {
   const ap = $('#accPanel'); ap.replaceChildren(h('div', { class: 'pl' }, h('button', { class: 'btn', type: 'button', text: 'Alle', onclick: () => { state.acc = allAcc(); syncFilters(); render(); } }), h('button', { class: 'btn', type: 'button', text: 'Keine', onclick: () => { state.acc = new Set(); syncFilters(); render(); } })));
   for (const t of TYPORDER) { const l = ACCS.filter(a => a.typ === t); if (!l.length) continue; ap.append(h('fieldset', {}, h('legend', { text: TYP[t] }), ...l.map(a => h('label', { class: 'chk' }, h('input', { type: 'checkbox', 'data-a': a.id, onchange: () => toggleAcc(a.id) }), a.name)))); }
-  const cp = $('#catPanel'); cp.replaceChildren(h('div', { class: 'pl' }, h('button', { class: 'btn', type: 'button', text: 'Alle', onclick: () => { state.cat = allCat(); syncFilters(); render(); } }), h('button', { class: 'btn', type: 'button', text: 'Keine', onclick: () => { state.cat = new Set(); syncFilters(); render(); } })));
+  const cp = $('#catPanel'); cp.replaceChildren(h('div', { class: 'pl' }, h('button', { class: 'btn', type: 'button', text: 'Alle', onclick: () => { state.cat = allCat(); syncFilters(); render(); } }), h('button', { class: 'btn', type: 'button', text: 'Keine', onclick: () => { state.cat = new Set(); syncFilters(); render(); } }), h('button', { class: 'btn', type: 'button', title: 'Klappt alle Kategorien mit Unterkategorien auf.', text: 'Alle aufklappen', onclick: () => openAll(true) }), h('button', { class: 'btn', type: 'button', title: 'Klappt alle Kategorien mit Unterkategorien zu.', text: 'Alle zuklappen', onclick: () => openAll(false) })));
+  CATROW.clear();
   for (const art of ['E', 'A']) {
     cp.append(h('fieldset', {}, h('legend', { text: art === 'E' ? 'Einnahmen' : 'Ausgaben' })));
     const fs = cp.lastChild;
     const rec = (node, depth) => {
       const kids = KIDS.get(node.id) || [];
-      fs.append(h('label', { class: 'chk' + (kids.length ? ' par' : ''), style: `padding-left:${2 + depth * 18}px` }, h('input', { type: 'checkbox', 'data-c': node.id, onchange: e => { SUB.get(node.id).forEach(id => e.target.checked ? state.cat.add(id) : state.cat.delete(id)); syncFilters(); render(); } }), node.name));
+      const pad = `padding-left:${2 + depth * 18}px`, check = h('input', { type: 'checkbox', 'data-c': node.id, onchange: e => { SUB.get(node.id).forEach(id => e.target.checked ? state.cat.add(id) : state.cat.delete(id)); syncFilters(); render(); } });
+      // Mit Unterkategorien: Pfeil und Name klappen auf und zu, das Häkchen wählt die Kategorie samt allem darunter. Ohne: wie bisher ein Klick auf den Namen setzt das Häkchen.
+      const row = kids.length
+        ? h('div', { class: 'chk par', style: pad }, h('button', { type: 'button', class: 'tgl', title: 'Klappt die Unterkategorien auf oder zu.', 'aria-label': node.name + ' auf- oder zuklappen', 'aria-expanded': 'false', text: '▸', onclick: () => toggleOpen(node.id) }), check, h('span', { class: 'cn', title: 'Klappt die Unterkategorien auf oder zu. Das Häkchen wählt die Kategorie samt allem darunter.', text: node.name, onclick: () => toggleOpen(node.id) }))
+        : h('label', { class: 'chk', style: pad }, h('span', { class: 'tgl sp' }), check, node.name);
+      CATROW.set(node.id, row); fs.append(row);
       kids.forEach(k => rec(k, depth + 1));
     };
     DATA.kategorien.filter(c => c.parent == null && c.art === art).forEach(p => rec(p, 0));
   }
+  applyOpen();
 }
 function syncFilters() {
   document.querySelectorAll('#accPanel input[data-a]').forEach(i => i.checked = state.acc.has(+i.dataset.a));
