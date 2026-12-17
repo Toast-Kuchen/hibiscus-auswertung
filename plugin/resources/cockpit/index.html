@@ -90,7 +90,7 @@ button.tg{font:inherit;background:none;border:0;color:var(--ink2);cursor:pointer
 .sheet .sb{overflow:auto;flex:1;padding:0 8px}.sheet footer{padding:10px 16px;border-top:1px solid var(--grid);display:flex;justify-content:space-between}
 .sheet td.z{white-space:normal;text-align:left}.sheet td.z small{display:block;color:var(--ink2)}
 .sheet th:nth-child(-n+4),.sheet td:nth-child(-n+4){text-align:left}
-.sheet td:nth-child(3),.sheet td:nth-child(4){white-space:normal;overflow-wrap:anywhere}
+.sheet td:nth-child(3),.sheet td:nth-child(4){white-space:normal;overflow-wrap:break-word;word-break:normal}
 .sheet td:last-child,.sheet th:last-child{white-space:nowrap}
 .sheet td.z small.zk{display:none}
 @media(min-width:1200px){.sheet{width:min(820px,100vw)}}
@@ -205,6 +205,8 @@ const NS = 'http://www.w3.org/2000/svg';
 function ap(e, p) { if (!p) return; for (const [k, v] of Object.entries(p)) { if (v == null || v === false) continue; if (k === 'class') e.setAttribute('class', v); else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } }
 function add(e, kids) { for (const k of kids.flat()) { if (k == null || k === false) continue; e.append(k.nodeType ? k : document.createTextNode(String(k))); } }
 const h = (t, p, ...k) => { const e = document.createElement(t); ap(e, p); add(e, k); return e; };
+// Namen mit Unterstrich (BBBank_Giro_Konto): Umbruch nur nach dem Unterstrich oder an Leerzeichen, nie mitten im Wort.
+const brk = t => String(t == null ? '' : t).split('_').flatMap((x, i, a) => i < a.length - 1 ? [x + '_', document.createElement('wbr')] : [x]);
 const sv = (t, p, ...k) => { const e = document.createElementNS(NS, t); ap(e, p); add(e, k); return e; };
 
 /* ---------- Formate ---------- */
@@ -769,7 +771,7 @@ function sheet(title, pred, from, source) {
   const ctx = LAST, rows = (source || bookings(ctx.from, ctx.to)).filter(pred).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : b.id - a.id);
   const accN = new Map(ACCS.map(a => [a.id, a.name])), sum = rows.reduce((s, b) => s + b.betrag, 0), show = rows.slice(0, 400);
   $('#shT').textContent = title;
-  $('#shB').replaceChildren(h('p', { class: 'hint', text: 'Doppelklick auf eine Zeile öffnet den Umsatz in Hibiscus, zum Beispiel um die Kategorie zu ändern.' }), table(['Datum', 'Empfänger / Zweck', 'Kategorie', 'Konto', 'Betrag'], show.map(b => h('tr', { class: 'ub', ondblclick: () => oeffne('umsatz', b.id) }, h('td', { text: fd(b.datum) }), h('td', { class: 'z' }, b.empfaenger, h('small', { text: b.zweck }), h('small', { class: 'zk', text: katName(b) + ' · ' + accN.get(b.konto) })), h('td', { text: katName(b) }), h('td', { text: accN.get(b.konto) }), h('td', { text: EUR2(b.betrag) })))));
+  $('#shB').replaceChildren(h('p', { class: 'hint', text: 'Doppelklick auf eine Zeile öffnet den Umsatz in Hibiscus, zum Beispiel um die Kategorie zu ändern.' }), table(['Datum', 'Empfänger / Zweck', 'Kategorie', 'Konto', 'Betrag'], show.map(b => h('tr', { class: 'ub', ondblclick: () => oeffne('umsatz', b.id) }, h('td', { text: fd(b.datum) }), h('td', { class: 'z' }, b.empfaenger, h('small', { text: b.zweck }), h('small', { class: 'zk' }, brk(katName(b)), ' · ', brk(accN.get(b.konto)))), h('td', {}, brk(katName(b))), h('td', {}, brk(accN.get(b.konto))), h('td', { text: EUR2(b.betrag) })))));
   $('#shF').replaceChildren(h('span', { text: rows.length + ' Buchungen' + (rows.length > show.length ? ' (400 angezeigt)' : '') }), h('b', { text: 'Summe ' + EUR2(sum) }));
   lastFocus = from && from.focus ? from : document.activeElement; hideTip();
   $('#sbd').hidden = false; $('#sheet').hidden = false; $('#shX').focus();
