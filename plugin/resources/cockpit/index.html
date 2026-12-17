@@ -56,6 +56,8 @@ summary::-webkit-details-marker{display:none}summary::after{content:"▾";color:
 .seg button{font:inherit;font-size:12px;border:0;background:var(--surface);color:var(--ink2);padding:5px 10px;cursor:pointer;min-height:28px}
 .seg button+button{border-left:1px solid var(--axis)}.seg button[aria-pressed=true]{background:var(--hover);color:var(--ink);font-weight:600}
 .legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:2px 0 8px;font-size:12px}
+/* Karte A (Einnahmen und Ausgaben): Das Diagramm fuellt die Hoehe, die ihr die Nachbarkarte der Zeile laesst (mindestens 290 px). Das SVG liegt absolut und zaehlt nicht zur Hoehe der Karte, sonst wuerde sie sich selbst aufblasen. */
+#cardA{display:flex;flex-direction:column}#bodyA.fill{flex:1 1 auto;min-height:290px;position:relative}#bodyA.fill>svg{position:absolute;left:0;top:0}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .legend b{font-weight:600}.legend span.t{color:var(--ink2);margin-left:6px}
 svg text{font:11px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink2)}svg text.v{fill:var(--ink)}
@@ -323,7 +325,9 @@ const rRight = (x, y, w, hgt, r) => { r = Math.min(r, hgt / 2, w); return `M${x}
 /* ---------- Spaltendiagramm (A und C) ---------- */
 function drawColumns(host, cfg) {
   host.replaceChildren();
-  const W = Math.max(300, host.clientWidth), H = cfg.height || 290, mg = { t: 12, r: 10, b: 30, l: cfg.left || 52 };
+  if (cfg.fill) host.classList.add('fill');
+  const hFill = cfg.fill ? host.clientHeight : 0; host.__fh = hFill;
+  const W = Math.max(300, host.clientWidth), H = Math.max(cfg.height || 290, hFill), mg = { t: 12, r: 10, b: 30, l: cfg.left || 52 };
   const pw = W - mg.l - mg.r, ph = H - mg.t - mg.b, n = cfg.months.length;
   let lo = 0, hi = 0; for (const s of cfg.series) for (const v of s.vals) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
   if (cfg.line) for (const v of cfg.line.vals) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
@@ -410,7 +414,7 @@ function renderKPIs(ctx) {
 
 /* ---------- A: Einnahmen und Ausgaben je Monat ---------- */
 function renderA(ctx) {
-  const host = $('#bodyA'), leg = $('#legA'); host.replaceChildren(); leg.replaceChildren();
+  const host = $('#bodyA'), leg = $('#legA'); host.replaceChildren(); host.classList.remove('fill'); leg.replaceChildren();
   const g = guard(); if (g) { host.append(empty(g)); return; }
   const E = ctx.months.map(m => ctx.cur.mon.get(m)?.E || 0), A = ctx.months.map(m => ctx.cur.mon.get(m)?.A || 0);
   leg.append(legItem('var(--s1)', 'Einnahmen', 'Gesamt ' + EUR2(ctx.cur.E)), legItem('var(--s2)', 'Ausgaben', 'Gesamt ' + EUR2(ctx.cur.A)));
@@ -420,7 +424,7 @@ function renderA(ctx) {
     host.append(h('div', { class: 'scroll tall' }, table(['Monat', 'Einnahmen', 'Ausgaben', 'Saldo'], rows))); return;
   }
   drawColumns(host, {
-    months: ctx.months, layout: 'grouped', aria: 'Einnahmen und Ausgaben je Monat',
+    months: ctx.months, layout: 'grouped', fill: true, aria: 'Einnahmen und Ausgaben je Monat',
     series: [{ vals: E, color: 'var(--s1)' }, { vals: A, color: 'var(--s2)' }],
     label: i => `${mLong(ctx.months[i])}: Einnahmen ${EUR2(E[i])}, Ausgaben ${EUR2(A[i])}`,
     tip: i => [{ k: 'var(--s1)', l: 'Einnahmen', v: EUR2(E[i]) }, { k: 'var(--s2)', l: 'Ausgaben', v: EUR2(A[i]) }, { l: 'Saldo', v: sgn(E[i] - A[i], EUR2) }],
@@ -828,7 +832,7 @@ function syncRange(ctx) {
 function render() {
   const ctx = compute(); LAST = ctx; syncRange(ctx);
   segSync($('[data-card=A]'), state.views.A); segSync($('[data-card=C]'), state.views.C); segSync($('[data-card=D]'), state.views.D); segSync($('[data-card=F]'), state.views.F); segSync($('#segCash'), state.cash); segSync($('#segMode'), state.mode); segSync($('#segLevel'), state.level);
-  renderKPIs(ctx); renderA(ctx); renderB(ctx); renderC(ctx); renderD(ctx); renderF(ctx); renderE(ctx);
+  renderKPIs(ctx); renderB(ctx); renderC(ctx); renderD(ctx); renderF(ctx); renderE(ctx); renderA(ctx); /* A zuletzt: ihr Diagramm fuellt die Hoehe, die D der Zeile laesst */
   persist();
 }
 function wire() {
@@ -843,7 +847,12 @@ function wire() {
   $('#segMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.mode = b.dataset.v; render(); } });
   $('#segLevel').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.level = b.dataset.v; render(); } });
   document.addEventListener('pointerdown', e => document.querySelectorAll('details.dd[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
-  const ro = new ResizeObserver(es => { for (const en of es) { const w = Math.round(en.contentRect.width); if (en.target.__w !== w) { const first = en.target.__w == null; en.target.__w = w; if (!first && LAST) { renderA(LAST); renderC(LAST); renderD(LAST); renderF(LAST); } } } });
+  const ro = new ResizeObserver(es => { for (const en of es) {
+    const t = en.target, w = Math.round(en.contentRect.width);
+    if (t.__w !== w) { const first = t.__w == null; t.__w = w; if (!first && LAST) { renderA(LAST); renderC(LAST); renderD(LAST); renderF(LAST); continue; } }
+    // Karte A fuellt die Hoehe der Zeile: aendert sich die (etwa weil die Nachbarkarte waechst), wird neu gezeichnet. Das SVG liegt absolut, die Hoehe haengt nicht von ihm ab.
+    if (t.classList.contains('fill') && Math.round(en.contentRect.height) !== t.__fh && LAST) renderA(LAST);
+  } });
   ['#bodyA', '#bodyC', '#bodyD', '#bodyF'].forEach(s => ro.observe($(s)));
 }
 function init(d) {
