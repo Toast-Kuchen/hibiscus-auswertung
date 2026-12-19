@@ -12,7 +12,7 @@ import org.w3c.dom.Node;
 
 /**
  * Test: Der Men\u00fczweig "myFinance" in der plugin.xml des Cockpits hat die beschlossene Form (Martim, 16.12.2026): ein Oberpunkt
- * mit den Eintr\u00e4gen Cockpit, Banken und Depot-Cash, Depot und Kontoimporte (darin Importe und Analyse), Steuer, in dieser Reihenfolge.
+ * mit den Eintr\u00e4gen Cockpit, Berichte (ab 20.12.2026), Banken und Depot-Cash, Depot und Kontoimporte (darin Importe und Analyse), Steuer, in dieser Reihenfolge.
  * Gepr\u00fcft werden au\u00dferdem eindeutige Kennungen, kein "&amp;" in Namen (SWT liest es als Tastenk\u00fcrzel), vorhandene Aktionsklassen
  * im Cockpit und die eigenen Symbole. Argumente: plugin.xml, Ordner plugin/src, Ordner plugin/resources/img.
  */
@@ -81,7 +81,7 @@ public class MenueXmlTest
 
     List<Element> ebene2 = kinder(wurzel);
     pruefe("Reihenfolge der Eintr\u00e4ge: " + namen(ebene2),
-        namen(ebene2).equals(java.util.Arrays.asList("Cockpit", "Banken und Depot-Cash", "Depot und Kontoimporte", "Steuer")));
+        namen(ebene2).equals(java.util.Arrays.asList("Cockpit", "Berichte", "Banken und Depot-Cash", "Depot und Kontoimporte", "Steuer")));
     for (Element e : ebene2)
       if ("Depot und Kontoimporte".equals(e.getAttribute("name")))
         pruefe("Importe und Analyse stehen unter Depot und Kontoimporte: " + namen(kinder(e)), namen(kinder(e)).equals(java.util.Arrays.asList("Importe", "Analyse")));
@@ -114,7 +114,7 @@ public class MenueXmlTest
     for (Element e : alle)
     {
       String aktion = e.getAttribute("action");
-      if (!aktion.isEmpty() && !aktion.equals("hibiscus.auswertung.gui.CockpitOpen"))
+      if (!aktion.isEmpty() && !aktion.equals("hibiscus.auswertung.gui.CockpitOpen") && !aktion.equals("hibiscus.auswertung.gui.BerichteOpen"))
         pruefe("Fremde Seite nur \u00fcber MenueSeite: " + aktion, aktion.startsWith("hibiscus.auswertung.gui.Menue"));
     }
 
@@ -123,6 +123,7 @@ public class MenueXmlTest
     // Spalten: Name, Aktionsklasse im Cockpit, Symbol, Plugin, Zielklasse (leer, wenn die Seite im Cockpit selbst liegt).
     String[][] soll = {
       { "Cockpit", "hibiscus.auswertung.gui.CockpitOpen", "hibiscus-cockpit.png", "", "" },
+      { "Berichte", "hibiscus.auswertung.gui.BerichteOpen", "emblem-documents.png", "", "" },
       { "Banken und Depot-Cash", "hibiscus.auswertung.gui.MenueBankimport", "hibiscus-bankimport.png", "hibiscus.bankimport", "hibiscus.bankimport.gui.BankimportOpen" },
       { "Depot und Kontoimporte", "hibiscus.auswertung.gui.MenueDepot", "hibiscus-depot.png", "hibiscus.depot", "hibiscus.depot.gui.DepotOpen" },
       { "Importe", "hibiscus.auswertung.gui.MenueImporte", "document-save.png", "hibiscus.depot", "hibiscus.depot.gui.ImportOpen" },

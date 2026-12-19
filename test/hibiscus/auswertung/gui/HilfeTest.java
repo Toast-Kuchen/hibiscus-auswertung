@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 
 /**
  * Prueft am Quelltext, dass kein Bedienelement ohne Hilfezeile bleibt: Jeder Knopf von Jameica entsteht als HilfeButton,
- * und jeder Knopf auf der Cockpit-Seite (index.html) hat ein title. Argumente: der Ordner "gui" und die Datei index.html.
+ * und jeder Knopf auf den Seiten (index.html von Cockpit und Berichte) hat ein title. Argumente: der Ordner "gui" und die Seiten.
  */
 public class HilfeTest
 {
@@ -65,7 +65,14 @@ public class HilfeTest
   public static void main(String[] args) throws Exception
   {
     File dir = new File(args.length > 0 ? args[0] : "plugin/src/hibiscus/auswertung/gui");
-    File html = new File(args.length > 1 ? args[1] : "plugin/resources/cockpit/index.html");
+    java.util.List<File> htmls = new java.util.ArrayList<File>();
+    for (int i = 1; i < args.length; ++i)
+      htmls.add(new File(args[i]));
+    if (htmls.isEmpty())
+    {
+      htmls.add(new File("plugin/resources/cockpit/index.html"));
+      htmls.add(new File("plugin/resources/berichte/index.html"));
+    }
 
     File[] dateien = dir.listFiles();
     if (dateien == null || dateien.length == 0)
@@ -102,14 +109,21 @@ public class HilfeTest
       }
     }
 
-    String seite = new String(Files.readAllBytes(html.toPath()), StandardCharsets.UTF_8);
-    Matcher m = Pattern.compile("<button[^>]*>").matcher(seite);
-    while (m.find())
+    for (File html : htmls)
     {
-      ++geprueft;
-      String tag = m.group();
-      Matcher t = Pattern.compile("\\btitle=\"([^\"]*)\"").matcher(tag);
-      pruefe("Knopf auf der Cockpit-Seite ohne title: " + tag, t.find() && t.group(1).trim().length() > 0);
+      String seite = new String(Files.readAllBytes(html.toPath()), StandardCharsets.UTF_8);
+      Matcher m = Pattern.compile("<button[^>]*>").matcher(seite);
+      int hier = 0;
+      while (m.find())
+      {
+        ++geprueft;
+        ++hier;
+        String tag = m.group();
+        Matcher t = Pattern.compile("\\btitle=\"([^\"]*)\"").matcher(tag);
+        pruefe("Knopf auf der Seite " + html.getParent().substring(html.getParent().lastIndexOf(File.separatorChar) + 1)
+            + " ohne title: " + tag, t.find() && t.group(1).trim().length() > 0);
+      }
+      pruefe("Seite " + html.getName() + " enthaelt Knoepfe", hier > 0);
     }
     pruefe("es wurden Knoepfe geprueft", geprueft > 10);
     if (fehler > 0)

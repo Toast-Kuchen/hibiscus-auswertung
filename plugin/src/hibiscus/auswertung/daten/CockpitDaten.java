@@ -525,7 +525,7 @@ public class CockpitDaten
   }
 
   /** @return die Abfrage auf die Datenbank von Hibiscus (nur lesend). */
-  private static DepotLeser.Abfrage abfrage()
+  static DepotLeser.Abfrage abfrage()
   {
     return new DepotLeser.Abfrage()
     {
@@ -736,7 +736,7 @@ public class CockpitDaten
     }
   }
 
-  private static String zweck(Umsatz u) throws java.rmi.RemoteException
+  static String zweck(Umsatz u) throws java.rmi.RemoteException
   {
     StringBuilder sb = new StringBuilder();
     add(sb, u.getZweck());
@@ -762,7 +762,7 @@ public class CockpitDaten
     sb.append(s);
   }
 
-  private static String nz(String s)
+  static String nz(String s)
   {
     return s == null ? "" : s.trim();
   }
