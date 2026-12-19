@@ -12,7 +12,7 @@ import org.w3c.dom.Node;
 
 /**
  * Test: Der Men\u00fczweig "myFinance" in der plugin.xml des Cockpits hat die beschlossene Form (Martim, 16.12.2026): ein Oberpunkt
- * mit den Eintr\u00e4gen Cockpit, Banken und Depot-Cash, Depot und Kontoimporte (darin Importe), Steuer, in dieser Reihenfolge.
+ * mit den Eintr\u00e4gen Cockpit, Banken und Depot-Cash, Depot und Kontoimporte (darin Importe und Analyse), Steuer, in dieser Reihenfolge.
  * Gepr\u00fcft werden au\u00dferdem eindeutige Kennungen, kein "&amp;" in Namen (SWT liest es als Tastenk\u00fcrzel), vorhandene Aktionsklassen
  * im Cockpit und die eigenen Symbole. Argumente: plugin.xml, Ordner plugin/src, Ordner plugin/resources/img.
  */
@@ -84,7 +84,7 @@ public class MenueXmlTest
         namen(ebene2).equals(java.util.Arrays.asList("Cockpit", "Banken und Depot-Cash", "Depot und Kontoimporte", "Steuer")));
     for (Element e : ebene2)
       if ("Depot und Kontoimporte".equals(e.getAttribute("name")))
-        pruefe("Importe stehen unter Depot und Kontoimporte: " + namen(kinder(e)), namen(kinder(e)).equals(java.util.Arrays.asList("Importe")));
+        pruefe("Importe und Analyse stehen unter Depot und Kontoimporte: " + namen(kinder(e)), namen(kinder(e)).equals(java.util.Arrays.asList("Importe", "Analyse")));
 
     List<Element> alle = new ArrayList<Element>();
     alle(navi, alle);
@@ -126,6 +126,7 @@ public class MenueXmlTest
       { "Banken und Depot-Cash", "hibiscus.auswertung.gui.MenueBankimport", "hibiscus-bankimport.png", "hibiscus.bankimport", "hibiscus.bankimport.gui.BankimportOpen" },
       { "Depot und Kontoimporte", "hibiscus.auswertung.gui.MenueDepot", "hibiscus-depot.png", "hibiscus.depot", "hibiscus.depot.gui.DepotOpen" },
       { "Importe", "hibiscus.auswertung.gui.MenueImporte", "document-save.png", "hibiscus.depot", "hibiscus.depot.gui.ImportOpen" },
+      { "Analyse", "hibiscus.auswertung.gui.MenueAnalyse", "office-chart-area-focus-peak-node.png", "hibiscus.depot", "hibiscus.depot.gui.AnalyseOpen" },
       { "Steuer", "hibiscus.auswertung.gui.MenueSteuer", "hibiscus-steuer.png", "hibiscus.steuer", "hibiscus.steuer.gui.SteuerOpen" },
     };
     for (String[] z : soll)

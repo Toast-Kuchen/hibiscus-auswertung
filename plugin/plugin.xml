@@ -20,7 +20,7 @@
   </classfinder>
 
   <!-- Seit 0.11 traegt das Cockpit den ganzen Menuezweig "myFinance" mit den Seiten aller vier Plugins (Reihenfolge Cockpit,
-       Banken und Depot-Cash, Depot und Kontoimporte mit Importe, Steuer). Die Seiten der anderen Plugins oeffnen die Klassen
+       Banken und Depot-Cash, Depot und Kontoimporte mit Importe und Analyse, Steuer). Die Seiten der anderen Plugins oeffnen die Klassen
        hibiscus.auswertung.gui.Menue*; fehlt ein Plugin, erscheint ein Hinweis. Die anderen Plugins haben kein eigenes Menue mehr.
        Die Kennungen sind neu (hibiscus.myfinance.*), damit es bei halb aktualisierten Plugins keine doppelte Kennung gibt. -->
   <navigation>
@@ -29,6 +29,7 @@
       <item id="hibiscus.myfinance.navi.bankimport" name="Banken und Depot-Cash" icon-close="hibiscus-bankimport.png" action="hibiscus.auswertung.gui.MenueBankimport" />
       <item id="hibiscus.myfinance.navi.depot" name="Depot und Kontoimporte" icon-close="hibiscus-depot.png" action="hibiscus.auswertung.gui.MenueDepot">
         <item id="hibiscus.myfinance.navi.importe" name="Importe" icon-close="document-save.png" action="hibiscus.auswertung.gui.MenueImporte" />
+        <item id="hibiscus.myfinance.navi.analyse" name="Analyse" icon-close="office-chart-area-focus-peak-node.png" action="hibiscus.auswertung.gui.MenueAnalyse" />
       </item>
       <item id="hibiscus.myfinance.navi.steuer" name="Steuer" icon-close="hibiscus-steuer.png" action="hibiscus.auswertung.gui.MenueSteuer" />
     </item>
