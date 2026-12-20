@@ -117,7 +117,7 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
 .sheet .filt{color:var(--s-mut);font-size:11.5px;margin:0 0 8px}
 .sheet h2{font-size:13px;margin:16px 0 6px;font-weight:600}
 .sheet table{border-collapse:collapse;width:100%;table-layout:fixed}
-.sheet th,.sheet td{border:1px solid var(--s-line);padding:3px 6px;vertical-align:top;overflow-wrap:anywhere}
+.sheet th,.sheet td{border:1px solid var(--s-line);padding:3px 6px;vertical-align:top;overflow-wrap:break-word;word-break:normal}
 .sheet thead th{background:var(--s-soft);text-align:left;font-weight:600;position:relative}
 .sheet th.m,.sheet td.m{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
 .sheet td.pos{color:var(--s-pos)}
@@ -125,6 +125,7 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
 .sheet tr.g td{font-weight:600}
 .sheet tr.g1 td{background:var(--s-soft)}
 .sheet tr.g2 td{background:var(--s-soft2)}
+.sheet tr.g2 td:first-child{padding-left:24px}
 .sheet tr.g[data-g]{cursor:pointer}
 .sheet tr.tot td{border-top:2px solid var(--s-ink);font-weight:600;background:var(--s-soft)}
 .sheet tr.ex td{opacity:.45;text-decoration:line-through}
@@ -135,8 +136,10 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
 .sheet td.ein{padding-left:18px}
 .sheet td.nw,.sheet th.nw{white-space:nowrap;overflow:hidden}
 .sheet small{font-weight:400;color:var(--s-mut)}
-.sheet .rz{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;touch-action:none;z-index:2}
-.sheet .rz:hover{background:rgba(29,94,106,.35)}
+.sheet .rz{position:absolute;top:0;right:0;width:11px;height:100%;cursor:col-resize;touch-action:none;z-index:2}
+.sheet .rz::after{content:"";position:absolute;left:6px;top:24%;height:52%;width:3px;border-left:1px solid #4d6a6a;border-right:1px solid #4d6a6a;opacity:.8}
+.sheet .rz:hover{background:rgba(29,94,106,.25)}
+.sheet .rz:hover::after{opacity:1}
 .sheet .notiz{color:var(--s-mut);font-size:11.5px;margin:4px 0 0}
 .sheet .katseite{margin-top:22px;padding-top:6px;border-top:1px dashed var(--s-line)}
 .sheet .fuss{margin-top:14px;padding-top:6px;border-top:1px solid var(--s-line);color:var(--s-mut);font-size:11.5px;display:flex;justify-content:space-between;gap:12px}
@@ -220,7 +223,8 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
         <div class="liste" id="spliste"></div>
         <label class="chk"><input type="checkbox" id="hs"> Beschriftung Haben und Soll statt Einnahme und Ausgabe</label>
         <div class="chips"><button class="btn klein" id="breitenull" title="Setzt alle Spaltenbreiten auf die Voreinstellung">Breiten zur&uuml;cksetzen</button></div>
-        <p class="hinweis">Die Breite ziehst du am Rand der Spaltenk&ouml;pfe im Bericht.</p>
+        <div class="chips"><button class="btn klein" id="breitenauto2" title="Passt alle Spaltenbreiten dem Inhalt an">Breiten automatisch</button></div>
+        <p class="hinweis">Die Breite ziehst du am Griff rechts im Spaltenkopf. Ein Doppelklick auf den Griff passt diese eine Spalte dem Inhalt an.</p>
       </div>
     </details>
     <details id="d_dar">
@@ -253,6 +257,7 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
       <button class="btn" id="aufall" title="Klappt alle Bl&ouml;cke im Bericht auf">Alles aufklappen</button>
       <button class="btn" id="zuall" title="Klappt alle Bl&ouml;cke im Bericht zu, nur die Summen bleiben">Alles zuklappen</button>
       <button class="btn" id="autob" title="Titel, Untertitel, Zeitraum und Datum wieder automatisch setzen">Titel automatisch</button>
+      <button class="btn" id="breitenauto" title="Passt alle Spaltenbreiten dem Inhalt an: Datum und Betr&auml;ge eng, die Textspalten bekommen den Rest">Breiten automatisch</button>
       <select id="format" title="Papierformat f&uuml;r Druck und HTML-Datei"><option value="hoch">A4 hoch</option><option value="quer">A4 quer</option></select>
       <span class="sp"></span>
       <button class="btn" id="drucken" title="&Ouml;ffnet den Bericht im Standardbrowser und startet den Druckdialog von Windows: PDF-Drucker oder dein Netzwerkdrucker">Drucken</button>
@@ -260,7 +265,7 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
       <button class="btn" id="htmlspei" title="Speichert den Bericht als HTML-Datei, die du ablegen oder sp&auml;ter drucken kannst">HTML speichern</button>
       <button class="btn" id="csvspei" title="Speichert die Buchungen als CSV-Datei f&uuml;r Excel">CSV speichern</button>
     </div>
-    <p class="hinweis">Titel, Untertitel, Zeitraum und Datum im Kopf sind gelb unterlegt, wenn du den Mauszeiger dar&uuml;ber h&auml;ltst: Hineinklicken und schreiben. Das H&auml;kchen vor einer Buchung nimmt sie aus den Summen. Ein Klick auf eine Gruppenzeile klappt sie zu. Ein Doppelklick auf eine Buchung &ouml;ffnet sie in Hibiscus.</p>
+    <p class="hinweis">Titel, Untertitel, Zeitraum und Datum im Kopf sind gelb unterlegt, wenn du den Mauszeiger dar&uuml;ber h&auml;ltst: Hineinklicken und schreiben. Das H&auml;kchen vor einer Buchung nimmt sie aus den Summen. Ein Klick auf eine Gruppenzeile klappt sie zu. Ein Doppelklick auf eine Buchung &ouml;ffnet sie in Hibiscus. Die Spaltenbreite ziehst du am Griff rechts im Spaltenkopf, ein Doppelklick auf den Griff passt die Spalte dem Inhalt an.</p>
     <div class="sheet-wrap"><div class="sheet" id="sheet"></div></div>
   </section>
 </div>
@@ -495,10 +500,18 @@ function labelRaw(lv,key){
   if(lv==='emp')return key?key:'(ohne Empf\u00e4nger)';
   return String(key);
 }
-function labelOf(lv,key){
+/* par ist die Gruppe darueber: Unter einer Oberkategorie steht nur der Rest des Pfads, der Anfang steht ja schon in der Zeile darueber */
+function labelOf(lv,key,par){
   if(lv==='konto')return esc(kontoBy[key].name)+(kontoBy[key].iban?' <span class="n">'+esc(kontoBy[key].iban)+'</span>':'');
+  if(lv==='kat'&&par&&par.lv==='top'){
+    var pre=katBy[par.key].name,voll=katLabel(key);
+    if(+key===+par.key)return esc('(ohne Unterkategorie)');
+    if(voll.indexOf(pre+' | ')===0)return esc(voll.slice(pre.length+3));
+  }
   return esc(labelRaw(lv,key));
 }
+/* Umbruch nur an Leerzeichen, nach Bindestrich und nach Unterstrich; sonst nur, wenn ein Wort allein breiter ist als die Spalte */
+function brk(t){return esc(t).replace(/_/g,'_<wbr>')}
 var KOPOS=null,TOPPOS=null,KATPOS=null;
 function positionen(){
   KOPOS={};KONTEN.forEach(function(k,i){KOPOS[k.id]=i});
@@ -563,7 +576,7 @@ function geldBedarf(cols,src,tree){
   src.forEach(function(b){nimm('betrag',b.betrag);if(b.betrag>0)nimm('ein',b.betrag);if(b.betrag<0)nimm('aus',b.betrag)});
   summe(summen(src));
   (function lauf(gs){if(!gs)return;gs.forEach(function(g){summe(summen(g.list));lauf(g.sub)})})(tree);
-  var breite=S.format==='quer'?1011:682;
+  var breite=blattBreite();
   GELDW={};
   cols.forEach(function(c){
     if(!c.money)return;
@@ -571,6 +584,104 @@ function geldBedarf(cols,src,tree){
     GELDW[c.k]=px/breite*100;
   });
 }
+/* ---------- Spaltenbreiten dem Inhalt anpassen ---------- */
+function blattBreite(){return S.format==='quer'?1011:682}
+var MESSCTX=null,MESSCACHE={};
+function messBreite(t,fett){
+  if(!t)return 0;
+  var key=(fett?'b':'n')+t,v=MESSCACHE[key];
+  if(v!==undefined)return v;
+  try{
+    if(!MESSCTX)MESSCTX=document.createElement('canvas').getContext('2d');
+    var el=document.querySelector('#sheet .rt td')||$('sheet'),cs=window.getComputedStyle(el);
+    MESSCTX.font=(fett?'600 ':'400 ')+cs.fontSize+' '+cs.fontFamily;
+    v=MESSCTX.measureText(t).width;
+  }catch(e){v=0}
+  if(!(v>0))v=t.length*6.8;
+  MESSCACHE[key]=v;
+  return v;
+}
+function langstesWort(t,fett){
+  var m=0;
+  String(t).split(/[\s_|\-]+/).forEach(function(w){var b=messBreite(w,fett);if(b>m)m=b});
+  return m;
+}
+/* Was eine Spalte braucht: nat = Wunschbreite (Texte hoechstens ein Drittel des Blatts), min = das laengste Wort, voll = ganze Texte ohne Umbruch */
+function spaltenBedarf(cols,rows,i){
+  var c=cols[i],T=blattBreite(),cap=T/3,PAD=16;
+  if(c.money){var g=(GELDW[c.k]||0)/100*T;return {nat:g,min:g,voll:g,fest:true}}
+  var erstes=cols.filter(function(x){return !x.money})[0]===c,extra=erstes?19:0;
+  var nat=0,wort=0,seen={};
+  rows.forEach(function(b){
+    var t=textRaw(c,b);
+    if(t===''||seen[t])return;
+    seen[t]=true;
+    var w=messBreite(t,false);if(w>nat)nat=w;
+    if(!c.nw){var lw=langstesWort(t,false);if(lw>wort)wort=lw}
+  });
+  var kopf=spTitel(c);
+  if(c.nw){var n=Math.max(nat,messBreite(kopf,true))+PAD+extra;return {nat:n,min:n,voll:n,fest:true}}
+  wort=Math.max(wort,langstesWort(kopf,true));
+  var mn=Math.max(44,Math.min(wort+PAD+extra,cap)),voll=nat+PAD+extra;
+  return {nat:Math.min(Math.max(voll,mn),cap),min:mn,voll:voll,fest:false};
+}
+/* px je sichtbarer Spalte uebernehmen; die Summe der Gewichte bleibt gleich, damit sich die Breiten gegen andere Spalten nicht verschieben */
+function setzeBreiten(cols,px){
+  var SW=sum(cols,function(c){return c.w*(S.mult[c.k]||1)}),tot=sum(px,function(x){return x});
+  cols.forEach(function(c,j){S.mult[c.k]=Math.min(8,Math.max(0.2,(px[j]/tot*SW)/c.w))});
+  render();
+}
+function passeAlle(){
+  MESSCACHE={};
+  var cols=sichtbar(),T=blattBreite(),rows=gefiltert(),id=function(x){return x};
+  var b=cols.map(function(c,i){return spaltenBedarf(cols,rows,i)});
+  var px=b.map(function(x){return x.nat}),tx=[],S1=sum(px,id);
+  cols.forEach(function(c,i){if(!b[i].fest)tx.push(i)});
+  if(S1<=T){
+    var extra=T-S1;
+    if(tx.length){
+      var bed=b.map(function(x,i){return Math.max(0,x.voll-px[i])}),need=0;
+      tx.forEach(function(i){need+=bed[i]});
+      var gib=Math.min(extra,need);
+      if(need>0)tx.forEach(function(i){px[i]+=gib*bed[i]/need});
+      var rest=extra-gib;
+      if(rest>0){var tw=0;tx.forEach(function(i){tw+=px[i]});tx.forEach(function(i){px[i]+=rest*px[i]/tw})}
+    }else px=px.map(function(x){return x*T/S1});
+  }else{
+    var cut=S1-T,room=0;
+    tx.forEach(function(i){room+=px[i]-b[i].min});
+    if(cut<=room)tx.forEach(function(i){px[i]-=cut*(px[i]-b[i].min)/room});
+    else{
+      /* selbst die laengsten Woerter passen nicht nebeneinander: Datum und Betraege behalten ihre Breite, die Textspalten teilen den Rest nach ihren Woertern; nur dann bricht ein langes Wort */
+      var fs=0,mt=0;
+      cols.forEach(function(c,i){if(b[i].fest)fs+=px[i]});
+      tx.forEach(function(i){mt+=b[i].min});
+      if(tx.length&&T-fs>=44*tx.length)tx.forEach(function(i){px[i]=Math.max(44,(T-fs)*b[i].min/mt)});
+      else{tx.forEach(function(i){px[i]=b[i].min});var s2=sum(px,id);px=px.map(function(x){return x*T/s2})}
+    }
+  }
+  setzeBreiten(cols,px);
+  toast('Spaltenbreiten dem Inhalt angepasst. Mit Breiten zur\u00fccksetzen kommst du zur Voreinstellung zur\u00fcck.');
+}
+/* Doppelklick auf den Griff einer Spalte: nur diese Spalte passt sich an, der Rest verschiebt sich (Geld- und Datumsspalten bleiben, Textspalten geben nach oder nehmen auf) */
+function passeEine(i){
+  MESSCACHE={};
+  var cols=sichtbar(),rows=gefiltert(),id=function(x){return x};
+  var ths=document.querySelectorAll('#sheet table.rt thead th');
+  if(ths.length!==cols.length||i<0||i>=cols.length)return;
+  var px=[];Array.prototype.forEach.call(ths,function(t){px.push(t.getBoundingClientRect().width)});
+  var T=sum(px,id),d=Math.max(44,spaltenBedarf(cols,rows,i).nat);
+  var flex=[],fixSum=0,flexSum=0;
+  cols.forEach(function(c,j){if(j===i)return;if(!c.money&&!c.nw){flex.push(j);flexSum+=px[j]}else fixSum+=px[j]});
+  if(!flex.length){cols.forEach(function(c,j){if(j!==i){flex.push(j);flexSum+=px[j]}});fixSum=0}
+  d=Math.max(44,Math.min(d,T-fixSum-44*flex.length));
+  if(Math.abs(d-px[i])<1)return;
+  var np=px.slice(),rest=T-d-fixSum;
+  np[i]=d;
+  flex.forEach(function(j){np[j]=Math.max(30,rest*px[j]/flexSum)});
+  setzeBreiten(cols,np);
+}
+
 function textRaw(c,b){
   switch(c.k){
     case 'buch':return fmtD(b.buch);
@@ -602,22 +713,22 @@ function zeileHtml(b,cols,exp){
       else if(c.k==='ein')h+=b.betrag>0?geldZelle(b.betrag,false):'<td class="m"></td>';
       else h+=b.betrag<0?geldZelle(b.betrag,false):'<td class="m"></td>';
     }else{
-      h+='<td'+(c.nw?' class="nw"':'')+'>'+(first&&!exp?'<input type="checkbox" class="dabei" data-aus="'+b.id+'"'+(ex?'':' checked')+' aria-label="Buchung in die Summen nehmen" title="H\u00e4kchen weg: diese Buchung kommt nicht in die Summen">':'')+esc(textRaw(c,b))+'</td>';
+      h+='<td'+(c.nw?' class="nw"':'')+'>'+(first&&!exp?'<input type="checkbox" class="dabei" data-aus="'+b.id+'"'+(ex?'':' checked')+' aria-label="Buchung in die Summen nehmen" title="H\u00e4kchen weg: diese Buchung kommt nicht in die Summen">':'')+brk(textRaw(c,b))+'</td>';
       first=false;
     }
   });
   return h+'</tr>';
 }
-function gruppenHtml(gs,depth,cols,exp,nm){
+function gruppenHtml(gs,depth,cols,exp,nm,par){
   var h='';
   gs.forEach(function(g){
     var s=summen(g.list),offen=!S.zu[g.id];
     if(exp&&s.n===0)return;
-    h+='<tr class="g g'+(depth+1)+'"'+(exp?'':' data-g="'+esc(g.id)+'"')+'><td colspan="'+nm+'">'+(exp?'':'<button class="tog" tabindex="-1" aria-label="auf- oder zuklappen" title="Block auf- oder zuklappen">'+(offen?'\u25be':'\u25b8')+'</button>')+labelOf(g.lv,g.key)+' <span class="n">('+s.n+')</span></td>';
+    h+='<tr class="g g'+(depth+1)+'"'+(exp?'':' data-g="'+esc(g.id)+'"')+'><td colspan="'+nm+'">'+(exp?'':'<button class="tog" tabindex="-1" aria-label="auf- oder zuklappen" title="Block auf- oder zuklappen">'+(offen?'\u25be':'\u25b8')+'</button>')+labelOf(g.lv,g.key,par)+' <span class="n">('+s.n+')</span></td>';
     cols.forEach(function(c){if(c.money)h+=geldFuer(c,s)});
     h+='</tr>';
     if(!offen)return;
-    if(g.sub)h+=gruppenHtml(g.sub,depth+1,cols,exp,nm);
+    if(g.sub)h+=gruppenHtml(g.sub,depth+1,cols,exp,nm,g);
     else g.list.slice().sort(function(a,b){return a.buch<b.buch?-1:a.buch>b.buch?1:a.id-b.id}).forEach(function(b){h+=zeileHtml(b,cols,exp)});
   });
   return h;
@@ -895,6 +1006,7 @@ function verdrahte(){
         render();return}
       if(b.id==='autob'){S.titel=leer();S.untertitel=leer();S.zeitraum=leer();S.erstellt=leer();render();toast('Titel, Zeitraum und Datum sind wieder automatisch.');return}
       if(b.id==='breitenull'){S.mult={};render();return}
+      if(b.id==='breitenauto'||b.id==='breitenauto2'){passeAlle();return}
       if(b.id==='druckan'){document.body.classList.add('druck');window.scrollTo(0,0);return}
       if(b.id==='drucken'){drucke();return}
       if(b.id==='endedruck'){document.body.classList.remove('druck');return}
@@ -948,16 +1060,23 @@ function verdrahte(){
     if(typeof window.berichtOeffne!=='function'){toast('Der Sprung nach Hibiscus geht nur im Berichte-Fenster von Jameica, nicht im Standardbrowser.');return}
     try{var m=window.berichtOeffne('umsatz',+tr.getAttribute('data-id'));if(m)toast(m)}catch(err){toast('Der Sprung nach Hibiscus ist fehlgeschlagen.')}
   });
+  var rzLast={t:0,i:-1};
   sh.addEventListener('pointerdown',function(e){
     var rz=e.target.closest?e.target.closest('.rz'):null;if(!rz)return;
     e.preventDefault();
     var th=rz.parentNode,ths=Array.prototype.slice.call(th.parentNode.children),i=ths.indexOf(th);
     if(i<0||i>=ths.length-1)return;
-    var cols=sichtbar(),cg=th.closest('table').querySelectorAll('colgroup col');
+    /* zweimal kurz hintereinander auf denselben Griff: Spalte dem Inhalt anpassen (ein Klick ohne Ziehen baut das Blatt nicht neu auf, so bleibt der Griff fuer den zweiten Klick da) */
+    var jetzt=Date.now();
+    if(rzLast.i===i&&jetzt-rzLast.t<500){rzLast.i=-1;rzLast.t=0;passeEine(i);return}
+    rzLast.i=i;rzLast.t=jetzt;
+    var cols=sichtbar(),cg=th.closest('table').querySelectorAll('colgroup col'),bewegt=false;
     var px=ths.map(function(x){return x.getBoundingClientRect().width}),tot=sum(px,function(x){return x}),x0=e.clientX,cur=px.slice();
     var W=cols.map(function(c){return c.w*(S.mult[c.k]||1)}),SW=sum(W,function(x){return x});
     try{rz.setPointerCapture(e.pointerId)}catch(err){}
     function mv(ev){
+      if(!bewegt&&Math.abs(ev.clientX-x0)<3)return;
+      bewegt=true;
       var a=Math.max(44,px[i]+(ev.clientX-x0)),d=a-px[i],b=px[i+1]-d;
       if(b<44){b=44;a=px[i]+px[i+1]-44}
       cur[i]=a;cur[i+1]=b;
@@ -965,6 +1084,8 @@ function verdrahte(){
     }
     function up(){
       rz.removeEventListener('pointermove',mv);rz.removeEventListener('pointerup',up);rz.removeEventListener('pointercancel',up);
+      if(!bewegt)return;
+      rzLast.i=-1;
       cols.forEach(function(c,j){S.mult[c.k]=(cur[j]/tot*SW)/c.w});
       render();
     }
