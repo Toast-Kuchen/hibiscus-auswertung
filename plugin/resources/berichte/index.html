@@ -128,6 +128,8 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
 .sheet tr.g2 td:first-child{padding-left:24px}
 .sheet tr.g[data-g]{cursor:pointer}
 .sheet tr.tot td{border-top:2px solid var(--s-ink);font-weight:600;background:var(--s-soft)}
+.sheet table.sal td.m{font-weight:700}
+.sheet table.sal+table.rt{margin-top:16px}
 .sheet tr.ex td{opacity:.45;text-decoration:line-through}
 .sheet tr.leer td{color:var(--s-mut);text-align:center;padding:12px}
 .sheet .n{font-weight:400;color:var(--s-mut)}
@@ -220,8 +222,11 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
     <details id="d_sp">
       <summary>Spalten <span class="hint" id="h_sp"></span></summary>
       <div class="body">
+        <label for="betragsform">Betr&auml;ge
+          <select id="betragsform" title="Der Betrag steht entweder in einer Spalte mit Vorzeichen (Ausgaben mit Minus) oder getrennt in den Spalten Einnahme und Ausgabe. Eine Spalte spart Platz."><option value="eine">eine Spalte (Betrag mit Vorzeichen)</option><option value="zwei">zwei Spalten (Einnahme und Ausgabe)</option><option value="x" disabled>eigene Auswahl (unten)</option></select>
+        </label>
         <div class="liste" id="spliste"></div>
-        <label class="chk"><input type="checkbox" id="hs"> Beschriftung Haben und Soll statt Einnahme und Ausgabe</label>
+        <label class="chk"><input type="checkbox" id="hs" title="Gilt bei zwei Betragsspalten und in den Tabellen Salden und Zuteilung nach Kategorien"> Beschriftung Haben und Soll statt Einnahme und Ausgabe</label>
         <div class="chips"><button class="btn klein" id="breitenull" title="Setzt alle Spaltenbreiten auf die Voreinstellung">Breiten zur&uuml;cksetzen</button></div>
         <div class="chips"><button class="btn klein" id="breitenauto2" title="Passt alle Spaltenbreiten dem Inhalt an">Breiten automatisch</button></div>
         <p class="hinweis">Die Breite ziehst du am Griff rechts im Spaltenkopf. Ein Doppelklick auf den Griff passt diese eine Spalte dem Inhalt an.</p>
@@ -232,6 +237,9 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
       <div class="body">
         <label class="chk"><input type="checkbox" id="farben"> Einnahmen gr&uuml;n, Ausgaben rot</label>
         <label class="chk"><input type="checkbox" id="salden"> Salden am Anfang und Ende zeigen</label>
+        <label for="saldenpos">Salden stehen
+          <select id="saldenpos" title="Die Tabelle Salden steht entweder als Erstes oben im Bericht, vor den Buchungen, oder unten nach den Buchungen"><option value="oben">oben, vor den Buchungen</option><option value="unten">unten, nach den Buchungen</option></select>
+        </label>
         <label class="chk"><input type="checkbox" id="katu"> &Uuml;bersicht nach Kategorien auf einer eigenen Seite</label>
         <label class="chk"><input type="checkbox" id="filtertext"> Zeile mit der Auswahl unter dem Kopf</label>
         <label class="chk"><input type="checkbox" id="fuss"> Fu&szlig;zeile</label>
@@ -380,15 +388,15 @@ function neuS(){
   KONTEN.forEach(function(k){konten[k.id]=false});
   SP.forEach(function(c){sp[c.k]=false});
   return {von:z[0],bis:z[1],zq:'vormonat',konten:konten,kat:kat,empAus:[],text:'',art:'alle',umb:'mit',
-    g1:'keine',g2:'keine',sp:sp,hs:false,mult:{},farben:true,salden:true,katu:false,filtertext:true,fuss:true,format:'hoch',
+    g1:'keine',g2:'keine',sp:sp,hs:false,mult:{},farben:true,salden:true,saldenOben:true,katu:false,filtertext:true,fuss:true,format:'hoch',
     basis:'Bericht',titel:leer(),untertitel:leer(),zeitraum:leer(),erstellt:leer(),zu:{},aus:{}};
 }
 var STD=[
-  {k:'kontoauszug',name:'Kontoauszug',basis:'Kontoauszug',zq:'vormonat',konten:'erstes',umb:'mit',g1:'keine',g2:'keine',sp:['buch','val','emp','vwz','kat','ein','aus'],salden:true},
+  {k:'kontoauszug',name:'Kontoauszug',basis:'Kontoauszug',zq:'vormonat',konten:'erstes',umb:'mit',g1:'keine',g2:'keine',sp:['buch','val','emp','vwz','kat','betrag'],salden:true},
   {k:'kategorie',name:'Kategoriebericht',basis:'Kategoriebericht',zq:'jahr',konten:'alle',umb:'ohne',g1:'top',g2:'kat',sp:['buch','konto','emp','vwz','betrag'],salden:false},
   {k:'eine',name:'Eine Kategorie, alle Konten',basis:'Kategorie',zq:'jahr',konten:'alle',kats:'keine',umb:'ohne',g1:'monat',g2:'keine',sp:['buch','konto','emp','vwz','betrag'],salden:false},
   {k:'steuer',name:'Steuerbericht',basis:'Steuerbericht',zq:'jahr',konten:'alle',kats:'est',umb:'ohne',g1:'posten',g2:'kat',sp:['buch','konto','emp','vwz','betrag'],salden:false},
-  {k:'konten',name:'Monat nach Konten',basis:'Monats\u00fcbersicht',zq:'vormonat',konten:'alle',umb:'mit',g1:'konto',g2:'kat',sp:['buch','val','emp','vwz','ein','aus'],salden:true}
+  {k:'konten',name:'Monat nach Konten',basis:'Monats\u00fcbersicht',zq:'vormonat',konten:'alle',umb:'mit',g1:'konto',g2:'kat',sp:['buch','val','emp','vwz','betrag'],salden:true}
 ];
 function stdBy(k){for(var i=0;i<STD.length;i++)if(STD[i].k===k)return STD[i];return null}
 function wendeStd(v){
@@ -410,7 +418,7 @@ function slim(s){
   KAT.forEach(function(k){if(!s.kat[k.id])off.push(k.id)});
   SP.forEach(function(c){if(s.sp[c.k])spk.push(c.k)});
   return {von:s.von,bis:s.bis,zq:s.zq,konten:ko,katOff:off,empAus:s.empAus.slice(),text:s.text,art:s.art,umb:s.umb,g1:s.g1,g2:s.g2,sp:spk,hs:s.hs,mult:s.mult,
-    farben:s.farben,salden:s.salden,katu:s.katu,filtertext:s.filtertext,fuss:s.fuss,format:s.format,basis:s.basis,
+    farben:s.farben,salden:s.salden,saldenOben:s.saldenOben,katu:s.katu,filtertext:s.filtertext,fuss:s.fuss,format:s.format,basis:s.basis,
     titel:s.titel.e?s.titel.f:null,untertitel:s.untertitel.e?s.untertitel.f:null};
 }
 function ints(a){return Array.isArray(a)?a.filter(function(x){return typeof x==='number'&&isFinite(x)&&Math.floor(x)===x}):[]}
@@ -430,7 +438,7 @@ function voll(o){
   var gk=GR.map(function(g){return g.k});
   n.g1=oneOf(o.g1,gk,'keine');n.g2=oneOf(o.g2,gk,'keine');
   var sk=Array.isArray(o.sp)?o.sp:[];SP.forEach(function(c){n.sp[c.k]=sk.indexOf(c.k)>=0});
-  n.hs=!!o.hs;n.farben=o.farben!==false;n.salden=o.salden!==false;n.katu=!!o.katu;n.filtertext=o.filtertext!==false;n.fuss=o.fuss!==false;
+  n.hs=!!o.hs;n.farben=o.farben!==false;n.salden=o.salden!==false;n.saldenOben=o.saldenOben!==false;n.katu=!!o.katu;n.filtertext=o.filtertext!==false;n.fuss=o.fuss!==false;
   n.format=oneOf(o.format,['hoch','quer'],'hoch');
   if(typeof o.basis==='string'&&o.basis)n.basis=o.basis.slice(0,100);
   if(o.mult&&typeof o.mult==='object')SP.forEach(function(c){var m=o.mult[c.k];if(typeof m==='number'&&m>=0.2&&m<=8)n.mult[c.k]=m});
@@ -812,6 +820,7 @@ function sheetHtml(exp){
   var h='<div class="kopf"><div><h1 data-f="titel"'+ed+'>'+esc(wert(S.titel,autoTitel()))+'</h1><div class="sub" data-f="untertitel"'+ed+'>'+esc(wert(S.untertitel,autoUntertitel()))+'</div></div>'+
     '<div class="kr"><div><span class="lb">Zeitraum</span><span data-f="zeitraum"'+ed+'>'+esc(wert(S.zeitraum,autoZeitraum()))+'</span></div><div><span class="lb">Erstellt am</span><span data-f="erstellt"'+ed+'>'+esc(wert(S.erstellt,autoErstellt()))+'</span></div><div class="wh">Betr\u00e4ge in Euro</div></div></div>';
   if(S.filtertext)h+='<p class="filt">'+esc(auswahlText())+'</p>';
+  if(S.salden&&S.saldenOben)h+=saldoHtml(inc);
   h+='<table class="rt"><colgroup>'+pr.map(function(p){return '<col style="width:'+p.toFixed(3)+'%">'}).join('')+'</colgroup><thead><tr>';
   cols.forEach(function(c,i){h+='<th class="'+(c.money?'m':(c.nw?'nw':''))+'">'+esc(spTitel(c))+((!exp&&i<cols.length-1)?'<span class="rz" aria-hidden="true"></span>':'')+'</th>'});
   h+='</tr></thead><tbody>';
@@ -822,7 +831,7 @@ function sheetHtml(exp){
   h+='<tr class="tot"><td colspan="'+nm+'">Summe der gew\u00e4hlten Buchungen ('+g.n+')</td>';
   cols.forEach(function(c){if(c.money)h+=geldFuer(c,g)});
   h+='</tr></tbody></table>';
-  if(S.salden)h+=saldoHtml(inc);
+  if(S.salden&&!S.saldenOben)h+=saldoHtml(inc);
   if(S.katu){var k=katHtml(inc);if(k)h+='<div class="katseite">'+k+'</div>'}
   if(S.fuss)h+='<div class="fuss"><span>Erstellt am '+esc(wert(S.erstellt,autoErstellt()))+'</span><span>Nur zur privaten Information</span></div>';
   return h;
@@ -902,12 +911,19 @@ function sync(){
   $('von').value=S.von;$('bis').value=S.bis;$('monat').value=S.von.slice(0,7);
   $('text').value=S.text;$('art').value=S.art;$('umb').value=S.umb;
   $('g1').value=S.g1;$('g2').value=S.g2;$('hs').checked=S.hs;
-  $('farben').checked=S.farben;$('salden').checked=S.salden;$('katu').checked=S.katu;
+  $('farben').checked=S.farben;$('salden').checked=S.salden;$('saldenpos').value=S.saldenOben?'oben':'unten';$('katu').checked=S.katu;
   $('filtertext').checked=S.filtertext;$('fuss').checked=S.fuss;$('format').value=S.format;
   Array.prototype.forEach.call(document.querySelectorAll('[data-konto]'),function(e){e.checked=!!S.konten[e.getAttribute('data-konto')]});
   Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'),function(e){e.checked=!!S.sp[e.getAttribute('data-sp')]});
+  $('betragsform').value=betragsForm();
   syncKat();syncEmp();syncSchnell();
   Array.prototype.forEach.call(document.querySelectorAll('#vorlagen [data-v]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-v')===aktVor?'true':'false')});
+}
+function betragsForm(){
+  var b=!!S.sp.betrag,e=!!S.sp.ein,a=!!S.sp.aus;
+  if(b&&!e&&!a)return 'eine';
+  if(!b&&e&&a)return 'zwei';
+  return 'x';
 }
 function syncSchnell(){
   Array.prototype.forEach.call(document.querySelectorAll('#schnell [data-q]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-q')===S.zq?'true':'false')});
@@ -1035,12 +1051,14 @@ function verdrahte(){
     if(t.hasAttribute('data-konto')){S.konten[t.getAttribute('data-konto')]=t.checked;S.zu={};S.aus={};fertig();return}
     if(t.hasAttribute('data-kat')){var k=+t.getAttribute('data-kat');DESC[k].forEach(function(x){S.kat[x]=t.checked});S.zu={};S.aus={};fertig();return}
     if(t.hasAttribute('data-sp')){S.sp[t.getAttribute('data-sp')]=t.checked;fertig();return}
+    if(id==='betragsform'){if(t.value==='eine'){S.sp.betrag=true;S.sp.ein=false;S.sp.aus=false;fertig()}else if(t.value==='zwei'){S.sp.betrag=false;S.sp.ein=true;S.sp.aus=true;fertig()}return}
     if(t.hasAttribute('data-aus')){S.aus[t.getAttribute('data-aus')]=!t.checked;render();return}
     if(id==='von'||id==='bis'){if(t.value){S[id]=t.value;if(S.von>S.bis){if(id==='von')S.bis=S.von;else S.von=S.bis}zeitHand();fertig()}return}
     if(id==='monat'){if(t.value){S.von=t.value+'-01';S.bis=t.value+'-'+pad(lastDay(t.value));zeitHand();fertig()}return}
     if(id==='empsel'){var l=t._liste||[];if(t.value!==''&&l[+t.value]!==undefined){S.empAus.push(l[+t.value]);S.zu={};fertig()}return}
     if(id==='art'||id==='umb'||id==='g1'||id==='g2'){S[id]=t.value;S.zu={};fertig();return}
     if(id==='format'){S.format=t.value;render();return}
+    if(id==='saldenpos'){S.saldenOben=t.value!=='unten';render();return}
     if(id==='hs'){S.hs=t.checked;render();return}
     if(id==='farben'||id==='salden'||id==='katu'||id==='fuss'){S[id]=t.checked;render();return}
     if(id==='filtertext'){S.filtertext=t.checked;render()}
