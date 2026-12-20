@@ -40,6 +40,10 @@ button{cursor:pointer}
 .btn:hover{border-color:var(--accent)}
 .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .btn.klein{padding:3px 8px;font-size:12.5px}
+.randgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:0 0 6px}
+.randgrid label{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.randgrid input,.randgrid select{width:100%}
+.randtitel{font-weight:600;margin:4px 0 2px}
 
 .app{display:grid;grid-template-columns:minmax(290px,360px) minmax(0,1fr);gap:16px;padding:12px 16px 24px;align-items:start}
 @media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
@@ -77,7 +81,7 @@ button{cursor:pointer}
 .tool select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 .hinweis{color:var(--muted);font-size:12.5px;margin:0}
 .sheet-wrap{overflow-x:auto;padding:2px 2px 6px}
-.sheet-wrap .sheet{box-shadow:0 1px 3px rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.12);min-width:640px}
+.sheet-wrap .sheet{box-shadow:0 1px 3px rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.12);min-width:0}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 #toast.an{opacity:1}
 #keinedaten{margin:24px 16px;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
@@ -94,7 +98,7 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
   .top,.vor,.ctl,.tool,.hinweis,.no-print,#toast,#endedruck{display:none!important}
   .app{display:block;padding:0}
   .sheet-wrap{overflow:visible;padding:0}
-  .sheet-wrap .sheet{box-shadow:none;min-width:0;width:auto;padding:0}
+  .sheet-wrap .sheet{box-shadow:none;min-width:0;width:auto!important;padding:0}
   .sheet .katseite{break-before:page;page-break-before:always;border-top:0;margin-top:0;padding-top:0}
   .sheet tr{break-inside:avoid}
   .sheet thead{display:table-header-group}
@@ -249,6 +253,17 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
         <label class="chk"><input type="checkbox" id="katu"> &Uuml;bersicht nach Kategorien auf einer eigenen Seite</label>
         <label class="chk"><input type="checkbox" id="filtertext"> Zeile mit der Auswahl unter dem Kopf</label>
         <label class="chk"><input type="checkbox" id="fuss"> Fu&szlig;zeile</label>
+        <div class="randtitel">Seitenr&auml;nder f&uuml;r den Druck (mm)</div>
+        <div class="randgrid">
+          <label for="rand_o">oben<input type="number" id="rand_o" min="0" max="50" step="1" title="Rand oben in Millimetern (0 bis 50). Voreinstellung 12."></label>
+          <label for="rand_u">unten<input type="number" id="rand_u" min="0" max="50" step="1" title="Rand unten in Millimetern (0 bis 50). Voreinstellung 16. Dort steht die Seitenzahl, bei sehr kleinem Rand kann sie fehlen."></label>
+          <label for="rand_l">links<input type="number" id="rand_l" min="0" max="50" step="1" title="Rand links in Millimetern (0 bis 50). Voreinstellung 12."></label>
+          <label for="rand_r">rechts<input type="number" id="rand_r" min="0" max="50" step="1" title="Rand rechts in Millimetern (0 bis 50). Voreinstellung 12."></label>
+          <label for="rand_heft">Heftrand (Lochrand)<input type="number" id="rand_heft" min="0" max="50" step="1" title="Zus&auml;tzlicher Rand f&uuml;r Lochung und Heftung in Millimetern (0 bis 50), er kommt zum Rand an der gew&auml;hlten Seite dazu. Voreinstellung 0, &uuml;blich sind 20 bis 25."></label>
+          <label for="rand_pos">Lage des Heftrands<select id="rand_pos" title="Auf welcher Seite des Blatts der Heftrand liegt: links bei A4 hoch, bei A4 quer je nach Einheften oft oben"><option value="links">links</option><option value="oben">oben</option></select></label>
+        </div>
+        <button class="btn klein" id="randreset" type="button" title="Stellt die Seitenr&auml;nder auf die Voreinstellung zur&uuml;ck: 12 mm, unten 16 mm, kein Heftrand">R&auml;nder zur&uuml;cksetzen</button>
+        <p class="hinweis">Die R&auml;nder gelten f&uuml;r alle Berichte auf diesem Rechner, beim Drucken &uuml;ber den Browser und in der HTML-Datei. Der Druckdialog des Browsers kann sie noch &auml;ndern.</p>
       </div>
     </details>
     <details id="d_vor">
@@ -295,6 +310,16 @@ window.BERICHTE_STATE = /*BERICHTE_STATE*/null;
 'use strict';
 
 var DATA=window.BERICHTE_DATA, SAVED=window.BERICHTE_STATE;
+/* Seitenraender fuer den Druck: gelten fuer alle Berichte auf diesem Rechner (gehoeren zum Drucker, nicht zu einem Bericht) */
+function seiteVoll(o){
+  var n={o:12,u:16,l:12,r:12,heft:0,pos:'links'};
+  if(o&&typeof o==='object'){
+    ['o','u','l','r','heft'].forEach(function(k){var v=o[k];if(typeof v==='number'&&isFinite(v)&&v>=0&&v<=50)n[k]=Math.round(v)});
+    if(o.pos==='oben')n.pos='oben';
+  }
+  return n;
+}
+var SEITE=seiteVoll(null);
 
 /* ---------- Hilfen ---------- */
 var MON=['Januar','Februar','M\u00e4rz','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
@@ -465,12 +490,13 @@ function persist(){
   if(!CANSAVE())return;
   clearTimeout(saveTimer);
   saveTimer=setTimeout(function(){
-    try{window.berichtSave(JSON.stringify({v:1,vorlagen:eigene,zuletzt:{std:aktVor,s:slim(S)}}))}catch(e){/* Merken ist nur eine Annehmlichkeit */}
+    try{window.berichtSave(JSON.stringify({v:1,vorlagen:eigene,zuletzt:{std:aktVor,s:slim(S)},seite:SEITE}))}catch(e){/* Merken ist nur eine Annehmlichkeit */}
   },400);
 }
 function ladeGemerkt(){
-  eigene=[];
+  eigene=[];SEITE=seiteVoll(null);
   if(!SAVED||typeof SAVED!=='object'||SAVED.v!==1)return null;
+  SEITE=seiteVoll(SAVED.seite);
   if(Array.isArray(SAVED.vorlagen)){
     SAVED.vorlagen.forEach(function(v){
       if(v&&typeof v.name==='string'&&v.name&&v.s&&typeof v.s==='object'&&eigene.length<100)
@@ -599,7 +625,12 @@ function geldBedarf(cols,src,tree){
   });
 }
 /* ---------- Spaltenbreiten dem Inhalt anpassen ---------- */
-function blattBreite(){return S.format==='quer'?1011:682}
+/* Breite des Blatts auf dem Bildschirm in Millimetern: Seitenbreite minus Raender minus Heftrand links; mit den Voreinstellungen 190 und 277 */
+function blattMm(){
+  var w=S.format==='quer'?297:210,m=w-SEITE.l-SEITE.r-(SEITE.pos==='links'?SEITE.heft:0)+4;
+  return Math.max(100,Math.min(w,m));
+}
+function blattBreite(){return Math.round(blattMm()*96/25.4)-36}
 var MESSCTX=null,MESSCACHE={};
 function messBreite(t,fett){
   if(!t)return 0;
@@ -868,12 +899,15 @@ function csvText(){
   else inc.forEach(function(b){rows.push(cols.map(function(c){return zelle(c,b)}))});
   return rows.map(function(r){return r.map(function(x){x=String(x);return /[;"\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(';')}).join('\r\n');
 }
-function seitenStil(){return '@page{size:A4 '+(S.format==='quer'?'landscape':'portrait')+';margin:12mm 12mm 16mm}'}
+function seitenStil(){
+  var t=SEITE.o+(SEITE.pos==='oben'?SEITE.heft:0),l=SEITE.l+(SEITE.pos==='links'?SEITE.heft:0);
+  return '@page{size:A4 '+(S.format==='quer'?'landscape':'portrait')+';margin:'+t+'mm '+SEITE.r+'mm '+SEITE.u+'mm '+l+'mm}';
+}
 function htmlDokument(auto){
   var css=$('sheetcss').textContent;
   var seiten='@page{@bottom-right{content:"Seite " counter(page) " von " counter(pages);font:9pt system-ui,sans-serif;color:#555}}';
   var druck=auto?'<script>window.addEventListener("load",function(){setTimeout(function(){try{window.print()}catch(e){}},400)})<\/script>':'';
-  return '<!DOCTYPE html>\n<html lang="de"><head><meta charset="utf-8"><title>'+esc(wert(S.titel,autoTitel()))+'</title><style>'+css+'\nbody{margin:0;background:#fff}'+seitenStil()+seiten+'@media print{.sheet{width:auto;padding:0}.sheet .katseite{break-before:page;page-break-before:always;border-top:0;margin-top:0;padding-top:0}.sheet tr{break-inside:avoid}.sheet thead{display:table-header-group}}</style></head><body><div class="sheet'+(S.format==='quer'?' quer':'')+'">'+sheetHtml(true)+'</div>'+druck+'</body></html>';
+  return '<!DOCTYPE html>\n<html lang="de"><head><meta charset="utf-8"><title>'+esc(wert(S.titel,autoTitel()))+'</title><style>'+css+'\nbody{margin:0;background:#fff}'+seitenStil()+seiten+'@media print{.sheet{width:auto!important;padding:0}.sheet .katseite{break-before:page;page-break-before:always;border-top:0;margin-top:0;padding-top:0}.sheet tr{break-inside:avoid}.sheet thead{display:table-header-group}}</style></head><body><div class="sheet'+(S.format==='quer'?' quer':'')+'" style="width:'+blattMm()+'mm">'+sheetHtml(true)+'</div>'+druck+'</body></html>';
 }
 var toastT=null;
 function toast(t){var e=$('toast');e.textContent=t;e.className='an';clearTimeout(toastT);toastT=setTimeout(function(){e.className=''},5500)}
@@ -904,6 +938,7 @@ function drucke(){
 function render(){
   var sh=$('sheet');
   sh.className='sheet'+(S.format==='quer'?' quer':'');
+  sh.style.width=blattMm()+'mm';
   sh.innerHTML=sheetHtml(false);
   $('pagestyle').textContent=seitenStil();
   $('h_zeit').textContent=zeitKurz();
@@ -919,7 +954,8 @@ function sync(){
   $('von').value=S.von;$('bis').value=S.bis;$('monat').value=S.von.slice(0,7);
   $('text').value=S.text;$('art').value=S.art;$('umb').value=S.umb;
   $('g1').value=S.g1;$('g2').value=S.g2;$('hs').checked=S.hs;
-  $('farben').checked=S.farben;$('salden').checked=S.salden;$('saldenpos').value=S.saldenOben?'oben':'unten';$('katu').checked=S.katu;
+  $('farben').checked=S.farben;$('salden').checked=S.salden;$('saldenpos').value=S.saldenOben?'oben':'unten';
+  $('rand_o').value=SEITE.o;$('rand_u').value=SEITE.u;$('rand_l').value=SEITE.l;$('rand_r').value=SEITE.r;$('rand_heft').value=SEITE.heft;$('rand_pos').value=SEITE.pos;$('katu').checked=S.katu;
   $('filtertext').checked=S.filtertext;$('fuss').checked=S.fuss;$('format').value=S.format;
   Array.prototype.forEach.call(document.querySelectorAll('[data-konto]'),function(e){e.checked=!!S.konten[e.getAttribute('data-konto')]});
   Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'),function(e){e.checked=!!S.sp[e.getAttribute('data-sp')]});
@@ -1031,6 +1067,7 @@ function verdrahte(){
       if(b.id==='autob'){S.titel=leer();S.untertitel=leer();S.zeitraum=leer();S.erstellt=leer();render();toast('Titel, Zeitraum und Datum sind wieder automatisch.');return}
       if(b.id==='breitenull'){S.mult={};render();return}
       if(b.id==='breitenauto'||b.id==='breitenauto2'){passeAlle();return}
+      if(b.id==='randreset'){SEITE=seiteVoll(null);sync();render();return}
       if(b.id==='druckan'){document.body.classList.add('druck');window.scrollTo(0,0);return}
       if(b.id==='drucken'){drucke();return}
       if(b.id==='endedruck'){document.body.classList.remove('druck');return}
@@ -1066,6 +1103,12 @@ function verdrahte(){
     if(id==='empsel'){var l=t._liste||[];if(t.value!==''&&l[+t.value]!==undefined){S.empAus.push(l[+t.value]);S.zu={};fertig()}return}
     if(id==='art'||id==='umb'||id==='g1'||id==='g2'){S[id]=t.value;S.zu={};fertig();return}
     if(id==='format'){S.format=t.value;render();return}
+    if(id==='rand_pos'){SEITE.pos=t.value==='oben'?'oben':'links';render();return}
+    if(/^rand_(o|u|l|r|heft)$/.test(id)){
+      var rk=id.slice(5),rv=parseFloat(String(t.value).replace(',','.'));
+      if(isFinite(rv))SEITE[rk]=Math.max(0,Math.min(50,Math.round(rv)));
+      t.value=SEITE[rk];render();return;
+    }
     if(id==='vzzeilen'){S.vzz=+t.value||0;render();return}
     if(id==='saldenpos'){S.saldenOben=t.value!=='unten';render();return}
     if(id==='hs'){S.hs=t.checked;render();return}
@@ -1148,6 +1191,9 @@ window.BerichtTest={
   csv:csvText,html:htmlDokument,
   saldo:saldoAm,
   slim:function(){return slim(S)},
+  seite:function(){return JSON.parse(JSON.stringify(SEITE))},
+  setzeSeite:function(o){SEITE=seiteVoll(o);sync();render()},
+  blattMm:blattMm,seitenStil:seitenStil,
   eigene:function(){return eigene},
   auto:{titel:autoTitel,zeitraum:autoZeitraum,untertitel:autoUntertitel,erstellt:autoErstellt},
   heute:function(){return HEUTE}
