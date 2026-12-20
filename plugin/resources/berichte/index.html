@@ -130,6 +130,9 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
 .sheet tr.tot td{border-top:2px solid var(--s-ink);font-weight:600;background:var(--s-soft)}
 .sheet table.sal td.m{font-weight:700}
 .sheet table.sal+table.rt{margin-top:16px}
+.sheet .vz{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.sheet .vz.vzi{display:-webkit-inline-box;vertical-align:top;max-width:calc(100% - 24px)}
+.sheet .vz1{-webkit-line-clamp:1;max-height:1.3em}.sheet .vz2{-webkit-line-clamp:2;max-height:2.6em}.sheet .vz3{-webkit-line-clamp:3;max-height:3.9em}.sheet .vz4{-webkit-line-clamp:4;max-height:5.2em}.sheet .vz5{-webkit-line-clamp:5;max-height:6.5em}
 .sheet tr.ex td{opacity:.45;text-decoration:line-through}
 .sheet tr.leer td{color:var(--s-mut);text-align:center;padding:12px}
 .sheet .n{font-weight:400;color:var(--s-mut)}
@@ -224,6 +227,9 @@ body.druck #endedruck{display:block;position:fixed;top:10px;right:12px;z-index:1
       <div class="body">
         <label for="betragsform">Betr&auml;ge
           <select id="betragsform" title="Der Betrag steht entweder in einer Spalte mit Vorzeichen (Ausgaben mit Minus) oder getrennt in den Spalten Einnahme und Ausgabe. Eine Spalte spart Platz."><option value="eine">eine Spalte (Betrag mit Vorzeichen)</option><option value="zwei">zwei Spalten (Einnahme und Ausgabe)</option><option value="x" disabled>eigene Auswahl (unten)</option></select>
+        </label>
+        <label for="vzzeilen">Verwendungszweck zeigen
+          <select id="vzzeilen" title="Nur f&uuml;r Anzeige und Druck: begrenzt den Verwendungszweck auf so viele Zeilen, der Rest wird mit drei Punkten abgeschnitten. Die Daten und die CSV-Datei bleiben unber&uuml;hrt."><option value="0">alles, wie gehabt</option><option value="1">h&ouml;chstens 1 Zeile</option><option value="2">h&ouml;chstens 2 Zeilen</option><option value="3">h&ouml;chstens 3 Zeilen</option><option value="4">h&ouml;chstens 4 Zeilen</option><option value="5">h&ouml;chstens 5 Zeilen</option></select>
         </label>
         <div class="liste" id="spliste"></div>
         <label class="chk"><input type="checkbox" id="hs" title="Gilt bei zwei Betragsspalten und in den Tabellen Salden und Zuteilung nach Kategorien"> Beschriftung Haben und Soll statt Einnahme und Ausgabe</label>
@@ -388,7 +394,7 @@ function neuS(){
   KONTEN.forEach(function(k){konten[k.id]=false});
   SP.forEach(function(c){sp[c.k]=false});
   return {von:z[0],bis:z[1],zq:'vormonat',konten:konten,kat:kat,empAus:[],text:'',art:'alle',umb:'mit',
-    g1:'keine',g2:'keine',sp:sp,hs:false,mult:{},farben:true,salden:true,saldenOben:true,katu:false,filtertext:true,fuss:true,format:'hoch',
+    g1:'keine',g2:'keine',sp:sp,hs:false,vzz:0,mult:{},farben:true,salden:true,saldenOben:true,katu:false,filtertext:true,fuss:true,format:'hoch',
     basis:'Bericht',titel:leer(),untertitel:leer(),zeitraum:leer(),erstellt:leer(),zu:{},aus:{}};
 }
 var STD=[
@@ -417,7 +423,7 @@ function slim(s){
   KONTEN.forEach(function(k){if(s.konten[k.id])ko.push(k.id)});
   KAT.forEach(function(k){if(!s.kat[k.id])off.push(k.id)});
   SP.forEach(function(c){if(s.sp[c.k])spk.push(c.k)});
-  return {von:s.von,bis:s.bis,zq:s.zq,konten:ko,katOff:off,empAus:s.empAus.slice(),text:s.text,art:s.art,umb:s.umb,g1:s.g1,g2:s.g2,sp:spk,hs:s.hs,mult:s.mult,
+  return {von:s.von,bis:s.bis,zq:s.zq,konten:ko,katOff:off,empAus:s.empAus.slice(),text:s.text,art:s.art,umb:s.umb,g1:s.g1,g2:s.g2,sp:spk,hs:s.hs,vzz:s.vzz,mult:s.mult,
     farben:s.farben,salden:s.salden,saldenOben:s.saldenOben,katu:s.katu,filtertext:s.filtertext,fuss:s.fuss,format:s.format,basis:s.basis,
     titel:s.titel.e?s.titel.f:null,untertitel:s.untertitel.e?s.untertitel.f:null};
 }
@@ -438,7 +444,7 @@ function voll(o){
   var gk=GR.map(function(g){return g.k});
   n.g1=oneOf(o.g1,gk,'keine');n.g2=oneOf(o.g2,gk,'keine');
   var sk=Array.isArray(o.sp)?o.sp:[];SP.forEach(function(c){n.sp[c.k]=sk.indexOf(c.k)>=0});
-  n.hs=!!o.hs;n.farben=o.farben!==false;n.salden=o.salden!==false;n.saldenOben=o.saldenOben!==false;n.katu=!!o.katu;n.filtertext=o.filtertext!==false;n.fuss=o.fuss!==false;
+  n.hs=!!o.hs;var zz=+o.vzz;n.vzz=(zz>=1&&zz<=5&&zz===Math.floor(zz))?zz:0;n.farben=o.farben!==false;n.salden=o.salden!==false;n.saldenOben=o.saldenOben!==false;n.katu=!!o.katu;n.filtertext=o.filtertext!==false;n.fuss=o.fuss!==false;
   n.format=oneOf(o.format,['hoch','quer'],'hoch');
   if(typeof o.basis==='string'&&o.basis)n.basis=o.basis.slice(0,100);
   if(o.mult&&typeof o.mult==='object')SP.forEach(function(c){var m=o.mult[c.k];if(typeof m==='number'&&m>=0.2&&m<=8)n.mult[c.k]=m});
@@ -721,7 +727,9 @@ function zeileHtml(b,cols,exp){
       else if(c.k==='ein')h+=b.betrag>0?geldZelle(b.betrag,false):'<td class="m"></td>';
       else h+=b.betrag<0?geldZelle(b.betrag,false):'<td class="m"></td>';
     }else{
-      h+='<td'+(c.nw?' class="nw"':'')+'>'+(first&&!exp?'<input type="checkbox" class="dabei" data-aus="'+b.id+'"'+(ex?'':' checked')+' aria-label="Buchung in die Summen nehmen" title="H\u00e4kchen weg: diese Buchung kommt nicht in die Summen">':'')+brk(textRaw(c,b))+'</td>';
+      var tx=brk(textRaw(c,b));
+      if(c.k==='vwz'&&S.vzz>0)tx='<span class="vz vz'+S.vzz+(first&&!exp?' vzi':'')+'"'+(exp?'':' title="'+esc(textRaw(c,b))+'"')+'>'+tx+'</span>';
+      h+='<td'+(c.nw?' class="nw"':'')+'>'+(first&&!exp?'<input type="checkbox" class="dabei" data-aus="'+b.id+'"'+(ex?'':' checked')+' aria-label="Buchung in die Summen nehmen" title="H\u00e4kchen weg: diese Buchung kommt nicht in die Summen">':'')+tx+'</td>';
       first=false;
     }
   });
@@ -915,7 +923,7 @@ function sync(){
   $('filtertext').checked=S.filtertext;$('fuss').checked=S.fuss;$('format').value=S.format;
   Array.prototype.forEach.call(document.querySelectorAll('[data-konto]'),function(e){e.checked=!!S.konten[e.getAttribute('data-konto')]});
   Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'),function(e){e.checked=!!S.sp[e.getAttribute('data-sp')]});
-  $('betragsform').value=betragsForm();
+  $('betragsform').value=betragsForm();$('vzzeilen').value=String(S.vzz||0);
   syncKat();syncEmp();syncSchnell();
   Array.prototype.forEach.call(document.querySelectorAll('#vorlagen [data-v]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-v')===aktVor?'true':'false')});
 }
@@ -1058,6 +1066,7 @@ function verdrahte(){
     if(id==='empsel'){var l=t._liste||[];if(t.value!==''&&l[+t.value]!==undefined){S.empAus.push(l[+t.value]);S.zu={};fertig()}return}
     if(id==='art'||id==='umb'||id==='g1'||id==='g2'){S[id]=t.value;S.zu={};fertig();return}
     if(id==='format'){S.format=t.value;render();return}
+    if(id==='vzzeilen'){S.vzz=+t.value||0;render();return}
     if(id==='saldenpos'){S.saldenOben=t.value!=='unten';render();return}
     if(id==='hs'){S.hs=t.checked;render();return}
     if(id==='farben'||id==='salden'||id==='katu'||id==='fuss'){S[id]=t.checked;render();return}
